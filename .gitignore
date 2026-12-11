@@ -1,0 +1,45 @@
+# Entorno virtual de Python
+venv/
+.venv/
+env/
+
+# Archivos compilados de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Dependencias y salida de Next.js
+node_modules/
+.next/
+out/
+
+# Variables de entorno
+.env
+.env.*
+*.local
+!.env.example
+
+# Archivos de MySQL locales y respaldos
+*.sql~
+*.bak
+*.dump
+*.log
+
+# Archivos de pruebas y cobertura
+.coverage
+coverage/
+htmlcov/
+.pytest_cache/
+
+# Archivos temporales de sistemas operativos
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archivos temporales y de editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

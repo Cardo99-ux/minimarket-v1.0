@@ -11,17 +11,18 @@ Sistema de minimarket compuesto por una API desarrollada con Flask y una interfa
 
 ## Estructura
 
-- `MiniMarket/`: API de Flask
-- `MiniMarket-Front/`: interfaz web de Next.js
-- `MiniMarket/db/minimarket.sql`: creación de la base de datos y datos iniciales
-- `requirements.txt`: dependencias de Python
+- `backend/`: API de Flask
+- `frontend/`: interfaz web de Next.js
+- `database/minimarket.sql`: creación de la base de datos y datos iniciales
+- `docs/`: documentación e imágenes del proyecto
+- `backend/requirements.txt`: dependencias de Python
 
 ## 1. Configurar MySQL
 
 Inicie el servicio de MySQL y, desde una terminal PowerShell abierta en la carpeta del proyecto, cree la base y las tablas:
 
 ```powershell
-mysql -u root -p < .\MiniMarket\db\minimarket.sql
+mysql -u root -p < .\database\minimarket.sql
 ```
 
 Ingrese la contraseña de MySQL cuando se solicite. El script crea la base `minimarket` y carga datos de ejemplo.
@@ -34,7 +35,7 @@ Desde la raíz del proyecto:
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -r .\backend\requirements.txt
 ```
 
 Si Windows bloquea la activación del entorno virtual, permita temporalmente scripts locales:
@@ -68,13 +69,13 @@ $env:FLASK_DEBUG = "1"
 Puede comprobar la conexión con:
 
 ```powershell
-python .\MiniMarket\db\connection.py
+python .\backend\db\connection.py
 ```
 
 Luego inicie la API:
 
 ```powershell
-python .\MiniMarket\main.py
+python .\backend\main.py
 ```
 
 La API quedará disponible en `http://localhost:5000`. Puede comprobarla en `http://localhost:5000/`.
@@ -84,7 +85,7 @@ La API quedará disponible en `http://localhost:5000`. Puede comprobarla en `htt
 Abra otra terminal PowerShell, vaya a la carpeta del frontend e instale las dependencias:
 
 ```powershell
-cd .\MiniMarket-Front
+cd .\frontend
 npm install
 ```
 
@@ -125,7 +126,7 @@ Frontend:
 Para construir y ejecutar el frontend compilado:
 
 ```powershell
-cd .\MiniMarket-Front
+cd .\frontend
 npm run build
 npm run start
 ```
@@ -133,5 +134,5 @@ npm run start
 El backend puede iniciarse con el mismo comando usado en desarrollo:
 
 ```powershell
-python .\MiniMarket\main.py
+python .\backend\main.py
 ```

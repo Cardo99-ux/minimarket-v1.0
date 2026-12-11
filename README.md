@@ -1,0 +1,137 @@
+# MiniMarket
+
+Sistema de minimarket compuesto por una API desarrollada con Flask y una interfaz web desarrollada con Next.js.
+
+## Requisitos
+
+- Windows 10/11
+- Python 3.10 o superior
+- Node.js 18 o superior y npm
+- MySQL Server (MySQL 8 recomendado) o MariaDB compatible
+
+## Estructura
+
+- `MiniMarket/`: API de Flask
+- `MiniMarket-Front/`: interfaz web de Next.js
+- `MiniMarket/db/minimarket.sql`: creación de la base de datos y datos iniciales
+- `requirements.txt`: dependencias de Python
+
+## 1. Configurar MySQL
+
+Inicie el servicio de MySQL y, desde una terminal PowerShell abierta en la carpeta del proyecto, cree la base y las tablas:
+
+```powershell
+mysql -u root -p < .\MiniMarket\db\minimarket.sql
+```
+
+Ingrese la contraseña de MySQL cuando se solicite. El script crea la base `minimarket` y carga datos de ejemplo.
+
+## 2. Configurar y ejecutar el backend
+
+Desde la raíz del proyecto:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Si Windows bloquea la activación del entorno virtual, permita temporalmente scripts locales:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\venv\Scripts\Activate.ps1
+```
+
+Los datos de conexión tienen estos valores predeterminados:
+
+| Variable | Valor predeterminado |
+|---|---|
+| `DB_HOST` | `localhost` |
+| `DB_PORT` | `3306` |
+| `DB_USER` | `root` |
+| `DB_PASSWORD` | cadena vacía |
+| `DB_NAME` | `minimarket` |
+
+Si su usuario o contraseña de MySQL son diferentes, configure las variables antes de iniciar el servidor:
+
+```powershell
+$env:DB_HOST = "localhost"
+$env:DB_PORT = "3306"
+$env:DB_USER = "root"
+$env:DB_PASSWORD = "su_contrasena"
+$env:DB_NAME = "minimarket"
+$env:FLASK_DEBUG = "1"
+```
+
+Puede comprobar la conexión con:
+
+```powershell
+python .\MiniMarket\db\connection.py
+```
+
+Luego inicie la API:
+
+```powershell
+python .\MiniMarket\main.py
+```
+
+La API quedará disponible en `http://localhost:5000`. Puede comprobarla en `http://localhost:5000/`.
+
+## 3. Configurar y ejecutar el frontend
+
+Abra otra terminal PowerShell, vaya a la carpeta del frontend e instale las dependencias:
+
+```powershell
+cd .\MiniMarket-Front
+npm install
+```
+
+Si el backend se ejecuta en `http://localhost:5000`, configure la URL de API en la misma terminal:
+
+```powershell
+$env:NEXT_PUBLIC_API_URL = "http://localhost:5000"
+```
+
+Inicie el servidor de desarrollo:
+
+```powershell
+npm run dev
+```
+
+Abra `http://localhost:3000` en el navegador.
+
+Mantenga abiertas ambas terminales: una con Flask en el puerto `5000` y otra con Next.js en el puerto `3000`.
+
+## Variables opcionales
+
+Backend:
+
+| Variable | Uso | Predeterminado |
+|---|---|---|
+| `PORT` | Puerto del servidor Flask | `5000` |
+| `FLASK_DEBUG` | Activa el modo debug con `1` | `0` |
+| `FRONTEND_ORIGIN` | Origen permitido por CORS | `http://localhost:3000` |
+
+Frontend:
+
+| Variable | Uso | Predeterminado |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | URL base de la API | cadena vacía |
+
+## Ejecución en producción local
+
+Para construir y ejecutar el frontend compilado:
+
+```powershell
+cd .\MiniMarket-Front
+npm run build
+npm run start
+```
+
+El backend puede iniciarse con el mismo comando usado en desarrollo:
+
+```powershell
+python .\MiniMarket\main.py
+```

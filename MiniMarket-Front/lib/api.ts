@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const browserHost =
+  typeof window !== "undefined" ? window.location.hostname : "127.0.0.1";
+const BASE = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  `http://${browserHost}:5000`
+).replace(/\/$/, "");
 
 async function handleRes(res: Response) {
   const text = await res.text();
@@ -7,7 +12,7 @@ async function handleRes(res: Response) {
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
 
   if (!res.ok) {
-    const error = new Error(data?.message || res.statusText || "Error en API");
+    const error = new Error(data?.error || data?.message || res.statusText || "Error en API");
     // @ts-ignore
     error.status = res.status;
     // @ts-ignore
@@ -17,41 +22,47 @@ async function handleRes(res: Response) {
   return data;
 }
 
+async function fetchApi(path: string, options: RequestInit) {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, options);
+  } catch {
+    throw new Error(`No se pudo conectar con la API en ${BASE}. Verifique que Flask este ejecutandose.`);
+  }
+  return handleRes(res);
+}
+
 export const api = {
   get: async (path: string) => {
-    const res = await fetch(`${BASE}${path}`, {
+    return fetchApi(path, {
       method: "GET",
       credentials: "include", 
       headers: { "Accept": "application/json" },
     });
-    return handleRes(res);
   },
 
   post: async (path: string, body?: unknown) => {
-    const res = await fetch(`${BASE}${path}`, {
+    return fetchApi(path, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body ?? {}),
     });
-    return handleRes(res);
   },
 
   put: async (path: string, body?: unknown) => {
-    const res = await fetch(`${BASE}${path}`, {
+    return fetchApi(path, {
       method: "PUT",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body ?? {}),
     });
-    return handleRes(res);
   },
 
   del: async (path: string) => {
-    const res = await fetch(`${BASE}${path}`, {
+    return fetchApi(path, {
       method: "DELETE",
       credentials: "include",
     });
-    return handleRes(res);
   },
 };

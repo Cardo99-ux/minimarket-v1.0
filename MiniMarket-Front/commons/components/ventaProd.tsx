@@ -17,12 +17,14 @@ import {
   Divider,
   Card,
   CardContent,
+  Autocomplete,
 } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
 import PointOfSaleIcon from "@mui/icons-material/PointOfSale";
 import AddIcon from "@mui/icons-material/Add";
+import SearchIcon from "@mui/icons-material/Search";
 import { useProductos } from "../hooks/useGetProductos";
 import { usePostVenta } from "../hooks/usePostVenta";
 
@@ -55,6 +57,7 @@ export const Index = () => {
   const barcodeInputRef = useRef<HTMLInputElement>(null);
 
   const [codeValue, setCodeValue] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState<ListaProductos | null>(null);
   const [items, setItems] = useState<ItemVentaLocal[]>([]);
   const [snack, setSnack] = useState<{ open: boolean; message: string; severity: "success" | "error" | "info" }>({
     open: false,
@@ -62,22 +65,17 @@ export const Index = () => {
     severity: "info",
   });
 
-  const DISABLE_POST = true;
-
   const total = useMemo(() => items.reduce((s, it) => s + it.precio_unitario * it.cantidad, 0), [items]);
   const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const handleAddByCode = (raw: string) => {
     const code = raw?.trim();
     if (!code) {
-      setSnack({ open: true, message: "Ingresá un código o ID de producto", severity: "info" });
+      setSnack({ open: true, message: "Ingresá un código de barras", severity: "info" });
       return;
     }
 
-    let product = objList.find((p) => p.codigo_barra === code);
-    if (!product && /^\d+$/.test(code)) {
-      product = objList.find((p) => p.id === Number(code));
-    }
+    const product = objList.find((p) => p.codigo_barra === code);
     if (!product) {
       setSnack({ open: true, message: "Producto no encontrado en el catálogo", severity: "error" });
       return;
@@ -111,6 +109,35 @@ export const Index = () => {
 
   const handleRemove = (id_producto: number) => setItems((prev) => prev.filter((it) => it.id_producto !== id_producto));
 
+  const agregarPorNombre = (product: ListaProductos | null) => {
+    if (!product) return;
+
+    setItems((prev) => {
+      const existe = prev.find((item) => item.id_producto === product.id);
+      if (existe) {
+        return prev.map((item) =>
+          item.id_producto === product.id
+            ? { ...item, cantidad: item.cantidad + 1 }
+            : item
+        );
+      }
+
+      return [
+        ...prev,
+        {
+          id_producto: product.id,
+          nombre: product.nombre,
+          codigo_barra: product.codigo_barra,
+          precio_unitario: product.precio_venta,
+          cantidad: 1,
+        },
+      ];
+    });
+
+    setSelectedProduct(null);
+    barcodeInputRef.current?.focus();
+  };
+
   const handleCheckout = async () => {
     if (items.length === 0) {
       setSnack({ open: true, message: "No hay productos en la orden de venta", severity: "error" });
@@ -129,12 +156,6 @@ export const Index = () => {
     };
 
     try {
-      if (DISABLE_POST) {
-        setSnack({ open: true, message: "Envío deshabilitado temporalmente", severity: "info" });
-        setItems([]);
-        return;
-      }
-
       await postVenta(payload);
       setSnack({ open: true, message: "Venta registrada con éxito", severity: "success" });
       setItems([]);
@@ -160,7 +181,7 @@ export const Index = () => {
             autoFocus
             inputRef={barcodeInputRef}
             label="Escanear o Ingresar Código"
-            placeholder="Ej. 77912345 o ID de producto"
+            placeholder="Ej. 77912345"
             value={codeValue}
             onChange={(e) => setCodeValue(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -186,6 +207,36 @@ export const Index = () => {
                 </InputAdornment>
               ),
             }}
+          />
+
+          <Autocomplete<ListaProductos>
+            value={selectedProduct}
+            options={objList}
+            getOptionLabel={(product) => `${product.nombre} - ${product.codigo_barra}`}
+            isOptionEqualToValue={(option, value) => option.id === value.id}
+            onChange={(_event, product) => {
+              setSelectedProduct(product);
+              agregarPorNombre(product);
+            }}
+            noOptionsText="No se encontraron productos"
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Buscar producto por nombre"
+                placeholder="Ej. Coca-Cola"
+                size="medium"
+                InputProps={{
+                  ...params.InputProps,
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ color: "text.secondary" }} />
+                      {params.InputProps.startAdornment}
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            )}
+            sx={{ minWidth: { sm: 280 }, flex: { sm: 1 } }}
           />
 
           <Button

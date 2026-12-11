@@ -1,191 +1,259 @@
-import React, { useState } from "react";
-import { styled } from "@mui/material/styles";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell, { tableCellClasses } from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Paper from "@mui/material/Paper";
-import TablePagination from "@mui/material/TablePagination";
-import TextField from "@mui/material/TextField";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import InputAdornment from "@mui/material/InputAdornment";
-import Chip from "@mui/material/Chip";
-import SearchIcon from "@mui/icons-material/Search";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Paper,
+  Snackbar,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from "@mui/material";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
-import { CajasHist } from "../mocks";
-import { CajaHistorial } from "../types/completeList";
+import LockOpenIcon from "@mui/icons-material/LockOpen";
+import LockIcon from "@mui/icons-material/Lock";
+import { api } from "../../lib/api";
 
-const StyledTableCell = styled(TableCell)(({ theme }) => ({
-  [`&.${tableCellClasses.head}`]: {
-    backgroundColor: theme.palette.mode === "dark" ? "#151e2e" : "#f1f5f9",
-    color: theme.palette.text.secondary,
-    fontWeight: 600,
-    fontSize: "0.75rem",
-    textTransform: "uppercase",
-    letterSpacing: "0.05em",
-    borderBottom: `1px solid ${theme.palette.divider}`,
-  },
-  [`&.${tableCellClasses.body}`]: {
-    fontSize: "0.875rem",
-    borderColor: theme.palette.divider,
-  },
-}));
+type CajaActual = {
+  id: number;
+  fecha_apertura: string;
+  fecha_cierre: string | null;
+  saldo_inicial: number;
+  saldo_final: number | null;
+  estado: string;
+  total_ventas: number;
+};
 
-const StyledTableRow = styled(TableRow)(({ theme }) => ({
-  transition: "background-color 0.15s ease",
-  "&:hover": {
-    backgroundColor: `${theme.palette.action.hover} !important`,
-  },
-  "&:last-child td, &:last-child th": {
-    border: 0,
-  },
-}));
+type VentaDelDia = {
+  id: number;
+  fecha: string;
+  total: number;
+  medio_pago: string;
+  id_caja: number;
+  cantidad_items: number;
+};
 
 export const Index = () => {
-  const caja = CajasHist;
-  const [page, setPage] = useState(0);
-  const rowsPerPage = 10;
-  const [search, setSearch] = useState("");
+  const [caja, setCaja] = useState<CajaActual | null>(null);
+  const [ventas, setVentas] = useState<VentaDelDia[]>([]);
+  const [saldoInicial, setSaldoInicial] = useState("0");
+  const [saldoFinal, setSaldoFinal] = useState("");
+  const [openDialog, setOpenDialog] = useState<"abrir" | "cerrar" | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [snack, setSnack] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
 
-  React.useEffect(() => {
-    setPage(0);
-  }, [search]);
+  const cargarDatos = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [cajaData, ventasData] = await Promise.all([
+        api.get("/api/ventas/caja-del-dia"),
+        api.get("/api/ventas/ventas-del-dia"),
+      ]);
+      setCaja(cajaData && typeof cajaData === "object" && !Array.isArray(cajaData) ? cajaData : null);
+      setVentas(Array.isArray(ventasData) ? ventasData : []);
+    } catch (err) {
+      setSnack({
+        open: true,
+        message: err instanceof Error ? err.message : "No se pudo cargar la caja",
+        severity: "error",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const rows = caja.map((p: CajaHistorial, idx: number) => ({
-    id: idx,
-    fecha_apertura: p.fecha_apertura || "",
-    fecha_cierre: p.fecha_cierre || "",
-    saldo_inicial: p.saldo_inicial || 0,
-    saldo_final: p.saldo_final || 0,
-    estado: String(p.estado || ""),
-  }));
+  useEffect(() => {
+    void cargarDatos();
+  }, [cargarDatos]);
 
-  const filteredRows = rows.filter(
-    (row) =>
-      row.fecha_apertura?.toLowerCase().includes(search.toLowerCase()) ||
-      row.fecha_cierre?.toLowerCase().includes(search.toLowerCase()) ||
-      row.estado?.toLowerCase().includes(search.toLowerCase())
+  const cajaAbierta = caja?.estado?.toUpperCase() === "ABIERTA";
+  const ventasSesion = useMemo(
+    () => (caja ? ventas.filter((venta) => venta.id_caja === caja.id) : []),
+    [caja, ventas]
+  );
+  const totalVentasSesion = useMemo(
+    () => ventasSesion.reduce((total, venta) => total + Number(venta.total || 0), 0),
+    [ventasSesion]
   );
 
-  const paginatedRows = filteredRows.slice(
-    page * rowsPerPage,
-    page * rowsPerPage + rowsPerPage
-  );
+  const fmt = (valor: number) =>
+    valor.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  const handleChangePage = (event: unknown, newPage: number) => {
-    setPage(newPage);
+  const abrirCaja = async () => {
+    const saldo = Number(saldoInicial);
+    if (!Number.isFinite(saldo) || saldo < 0) {
+      setSnack({ open: true, message: "Ingrese un saldo inicial valido", severity: "error" });
+      return;
+    }
+    try {
+      await api.post("/api/ventas/abrir-caja", { saldo_inicial: saldo });
+      setOpenDialog(null);
+      setSaldoInicial("0");
+      setSnack({ open: true, message: "Caja abierta correctamente", severity: "success" });
+      await cargarDatos();
+    } catch (err) {
+      setSnack({
+        open: true,
+        message: err instanceof Error ? err.message : "No se pudo abrir la caja",
+        severity: "error",
+      });
+    }
   };
 
-  const fmt = (n: number) =>
-    typeof n === "number"
-      ? n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      : n;
+  const cerrarCaja = async () => {
+    if (!caja) return;
+    const saldo = Number(saldoFinal);
+    if (!Number.isFinite(saldo) || saldo < 0) {
+      setSnack({ open: true, message: "Ingrese un saldo final valido", severity: "error" });
+      return;
+    }
+    try {
+      await api.post("/api/ventas/cerrar-caja", { id_caja: caja.id, saldo_final: saldo });
+      setOpenDialog(null);
+      setSaldoFinal("");
+      setSnack({ open: true, message: "Caja cerrada correctamente", severity: "success" });
+      await cargarDatos();
+    } catch (err) {
+      setSnack({
+        open: true,
+        message: err instanceof Error ? err.message : "No se pudo cerrar la caja",
+        severity: "error",
+      });
+    }
+  };
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        width: "100%",
-        mt: 2,
-        p: { xs: 2, sm: 3 },
-        boxSizing: "border-box",
-      }}
-    >
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          justifyContent: "space-between",
-          alignItems: { xs: "stretch", sm: "center" },
-          gap: 2,
-          mb: 3,
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <AccountBalanceWalletIcon sx={{ color: "primary.main" }} />
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
-            Historial de Cajas
-          </Typography>
+    <Box>
+      <Paper elevation={0} sx={{ p: 3, mb: 3 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+            <AccountBalanceWalletIcon color="primary" />
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>Estado de caja</Typography>
+          </Box>
+          <Chip
+            label={cajaAbierta ? "Caja abierta" : "Caja cerrada"}
+            color={cajaAbierta ? "success" : "default"}
+          />
         </Box>
 
-        <TextField
-          placeholder="Buscar por fecha o estado..."
-          variant="outlined"
-          size="small"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          sx={{ width: { xs: "100%", sm: 320 } }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon fontSize="small" sx={{ color: "text.secondary" }} />
-              </InputAdornment>
-            ),
-          }}
-        />
-      </Box>
+        {caja ? (
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(4, 1fr)" }, gap: 2, mt: 3 }}>
+            <Box><Typography variant="caption" color="text.secondary">Apertura</Typography><Typography>{caja.fecha_apertura}</Typography></Box>
+            <Box><Typography variant="caption" color="text.secondary">Saldo inicial</Typography><Typography>${fmt(Number(caja.saldo_inicial))}</Typography></Box>
+            <Box><Typography variant="caption" color="text.secondary">Ventas de la sesion</Typography><Typography>${fmt(totalVentasSesion)}</Typography></Box>
+            <Box><Typography variant="caption" color="text.secondary">Cantidad de ventas</Typography><Typography>{ventasSesion.length}</Typography></Box>
+          </Box>
+        ) : (
+          <Typography color="text.secondary" sx={{ mt: 2 }}>No hay una caja registrada para hoy.</Typography>
+        )}
 
-      <TableContainer sx={{ borderRadius: 2, overflow: "hidden", border: 1, borderColor: "divider" }}>
-        <Table sx={{ minWidth: 650 }} aria-label="tabla de resumen de caja">
-          <TableHead>
-            <TableRow>
-              <StyledTableCell>Estado</StyledTableCell>
-              <StyledTableCell align="right">Fecha Apertura</StyledTableCell>
-              <StyledTableCell align="right">Fecha Cierre</StyledTableCell>
-              <StyledTableCell align="right">Saldo Inicial</StyledTableCell>
-              <StyledTableCell align="right">Saldo Final</StyledTableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {paginatedRows.length === 0 ? (
+        <Box sx={{ mt: 3, display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <Button
+            variant="contained"
+            startIcon={<LockOpenIcon />}
+            disabled={loading || cajaAbierta}
+            onClick={() => setOpenDialog("abrir")}
+          >
+            Abrir caja
+          </Button>
+          <Button
+            variant="outlined"
+            color="error"
+            startIcon={<LockIcon />}
+            disabled={loading || !cajaAbierta}
+            onClick={() => {
+              setSaldoFinal(String(totalVentasSesion + Number(caja?.saldo_inicial || 0)));
+              setOpenDialog("cerrar");
+            }}
+          >
+            Cerrar caja
+          </Button>
+        </Box>
+      </Paper>
+
+      <Paper elevation={0} sx={{ p: 3 }}>
+        <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>Registro de ventas del dia</Typography>
+        <TableContainer>
+          <Table>
+            <TableHead>
               <TableRow>
-                <StyledTableCell colSpan={5} align="center" sx={{ py: 4, color: "text.secondary" }}>
-                  No se encontraron registros de caja.
-                </StyledTableCell>
+                <TableCell>N. venta</TableCell>
+                <TableCell>Medio de pago</TableCell>
+                <TableCell align="right">Items</TableCell>
+                <TableCell align="right">Total</TableCell>
               </TableRow>
-            ) : (
-              paginatedRows.map((row) => (
-                <StyledTableRow key={row.id}>
-                  <StyledTableCell component="th" scope="row">
-                    <Chip
-                      label={row.estado || "Cerrada"}
-                      size="small"
-                      color={row.estado.toLowerCase().includes("abierta") ? "success" : "default"}
-                      sx={{ fontWeight: 600 }}
-                    />
-                  </StyledTableCell>
-                  <StyledTableCell align="right" sx={{ color: "text.secondary" }}>
-                    {row.fecha_apertura}
-                  </StyledTableCell>
-                  <StyledTableCell align="right" sx={{ color: "text.secondary" }}>
-                    {row.fecha_cierre || "—"}
-                  </StyledTableCell>
-                  <StyledTableCell align="right" sx={{ fontWeight: 600 }}>
-                    ${fmt(row.saldo_inicial)}
-                  </StyledTableCell>
-                  <StyledTableCell align="right" sx={{ fontWeight: 700, color: "primary.main" }}>
-                    ${fmt(row.saldo_final)}
-                  </StyledTableCell>
-                </StyledTableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            </TableHead>
+            <TableBody>
+              {ventasSesion.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} align="center" sx={{ py: 4 }}>No hay ventas registradas en esta sesion.</TableCell>
+                </TableRow>
+              ) : ventasSesion.map((venta) => (
+                <TableRow key={venta.id}>
+                  <TableCell>#{venta.id}</TableCell>
+                  <TableCell>{venta.medio_pago}</TableCell>
+                  <TableCell align="right">{venta.cantidad_items}</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>${fmt(Number(venta.total))}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Paper>
 
-      <TablePagination
-        component="div"
-        count={filteredRows.length}
-        rowsPerPage={10}
-        page={page}
-        onPageChange={handleChangePage}
-        rowsPerPageOptions={[10]}
-        labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
-        sx={{ borderTop: 1, borderColor: "divider", mt: 1 }}
-      />
-    </Paper>
+      <Dialog open={openDialog === "abrir"} onClose={() => setOpenDialog(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Apertura manual de caja</DialogTitle>
+        <DialogContent sx={{ pt: 1 }}>
+          <TextField
+            autoFocus
+            label="Saldo inicial"
+            type="number"
+            value={saldoInicial}
+            onChange={(event) => setSaldoInicial(event.target.value)}
+            inputProps={{ min: 0, step: 0.01 }}
+            fullWidth
+            sx={{ mt: 1 }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenDialog(null)}>Cancelar</Button>
+          <Button variant="contained" onClick={() => void abrirCaja()} startIcon={<LockOpenIcon />}>Abrir</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={openDialog === "cerrar"} onClose={() => setOpenDialog(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Cierre de caja</DialogTitle>
+        <DialogContent sx={{ pt: 1 }}>
+          <TextField
+            autoFocus
+            label="Saldo final contado"
+            type="number"
+            value={saldoFinal}
+            onChange={(event) => setSaldoFinal(event.target.value)}
+            inputProps={{ min: 0, step: 0.01 }}
+            fullWidth
+            sx={{ mt: 1 }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenDialog(null)}>Cancelar</Button>
+          <Button variant="contained" color="error" onClick={() => void cerrarCaja()} startIcon={<LockIcon />}>Cerrar</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar open={snack.open} autoHideDuration={4000} onClose={() => setSnack((current) => ({ ...current, open: false }))}>
+        <Alert severity={snack.severity} variant="filled" sx={{ width: "100%" }}>{snack.message}</Alert>
+      </Snackbar>
+    </Box>
   );
 };

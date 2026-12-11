@@ -22,6 +22,14 @@ def buscar_por_codigo():
         return jsonify({"error": "Falta el parámetro 'codigo_barra'"}), 400
     return jsonify(Productos().busqueda_por_lector(codigo))
 
+@productos_bp.route('/tipos', methods=['GET'])
+def obtener_tipos():
+    return jsonify(Productos().obtener_tipos())
+
+@productos_bp.route('/distribuidores', methods=['GET'])
+def obtener_distribuidores():
+    return jsonify(Productos().obtener_distribuidores())
+
 @productos_bp.route('/', methods=['POST'])
 def agregar_producto():
     data = _json_object()

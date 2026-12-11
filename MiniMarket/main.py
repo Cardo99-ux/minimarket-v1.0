@@ -1,7 +1,12 @@
 import os
+import re
 
 from flask import Flask, jsonify
 from flask_cors import CORS
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from routes.productos_routes import productos_bp
 from routes.ventas_routes import ventas_bp
 
@@ -12,7 +17,22 @@ def home():
     return "Servidor Flask funcionando"
 
 frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
-CORS(app, supports_credentials=True, resources={r"/*": {"origins": frontend_origin}})
+CORS(
+    app,
+    supports_credentials=True,
+    resources={
+        r"/*": {
+            "origins": re.compile(
+                r"^http://("
+                r"localhost|127\.0\.0\.1|"
+                r"(?:192\.168\.\d{1,3}\.\d{1,3})|"
+                r"(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3})|"
+                r"(?:172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})"
+                r"):3000$"
+            )
+        }
+    },
+)
 
 
 # Registrar los blueprints con prefijos
@@ -29,4 +49,8 @@ def not_found(_error):
 
 # Ejecutar la app en el puerto 5000
 if __name__ == '__main__':
-    app.run(debug=os.getenv("FLASK_DEBUG", "0") == "1", port=int(os.getenv("PORT", "5000")))
+    app.run(
+        host="0.0.0.0",
+        debug=os.getenv("FLASK_DEBUG", "0") == "1",
+        port=int(os.getenv("PORT", "5000")),
+    )

@@ -82,18 +82,14 @@ class Ventas:
             conexion = self._get_connection()
             conexion.autocommit = False
             with conexion.cursor() as cursor:
-                # 1️⃣ Crear caja si no hay abierta
+                # 1️⃣ Exigir caja abierta
                 cursor.execute(
                     "SELECT id FROM caja WHERE estado='ABIERTA' ORDER BY fecha_apertura DESC LIMIT 1;"
                 )
                 caja = cursor.fetchone()
-                if caja:
-                    id_caja = caja[0]
-                else:
-                    cursor.execute(
-                        "INSERT INTO caja (fecha_apertura, saldo_inicial, estado) VALUES (CURDATE(), 0, 'ABIERTA');"
-                    )
-                    id_caja = cursor.lastrowid
+                if caja is None:
+                    raise ValueError("Debe abrir la caja antes de registrar ventas")
+                id_caja = caja[0]
 
                 # 2️⃣ Verificar stock
                 for id_producto, cantidad in cantidades.items():
@@ -222,10 +218,39 @@ class Ventas:
                    COALESCE(SUM(v.total),0) AS total_ventas
             FROM caja c
             LEFT JOIN ventas v ON v.id_caja = c.id
-            WHERE DATE(c.fecha_apertura) = CURDATE()
-            GROUP BY c.id, c.fecha_apertura, c.fecha_cierre, c.saldo_inicial, c.saldo_final, c.estado;
+            WHERE c.estado = 'ABIERTA'
+               OR DATE(c.fecha_apertura) = CURDATE()
+            GROUP BY c.id, c.fecha_apertura, c.fecha_cierre, c.saldo_inicial, c.saldo_final, c.estado
+            ORDER BY c.estado = 'ABIERTA' DESC, c.fecha_apertura DESC
+            LIMIT 1;
         """
         return self._ejecutar_consulta(query, fetchone=True)
+
+    def abrir_caja(self, saldo_inicial):
+        try:
+            saldo_inicial = Decimal(str(saldo_inicial))
+            if saldo_inicial < 0:
+                raise ValueError("El saldo inicial no puede ser negativo")
+
+            conexion = self._get_connection()
+            with conexion.cursor() as cursor:
+                cursor.execute(
+                    "SELECT id FROM caja WHERE estado='ABIERTA' LIMIT 1;"
+                )
+                if cursor.fetchone() is not None:
+                    raise ValueError("Ya existe una caja abierta")
+
+                cursor.execute(
+                    "INSERT INTO caja (fecha_apertura, saldo_inicial, estado) "
+                    "VALUES (NOW(), %s, 'ABIERTA');",
+                    (saldo_inicial,)
+                )
+                conexion.commit()
+                return {"id_caja": cursor.lastrowid}
+        except Exception as exc:
+            if "conexion" in locals():
+                conexion.rollback()
+            return {"error": str(exc)}
 
     # =========================
     # CALCULAR CAMBIO

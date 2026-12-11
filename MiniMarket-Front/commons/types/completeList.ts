@@ -7,6 +7,8 @@ export type ListaProductos = {
   stock: number;
   tipo_producto: string;
   distribuidora: string;
+  id_tipo_producto?: number | null;
+  id_distribuidora?: number | null;
   tipo_nombre?: string;
   distribuidora_nombre?: string;
 };

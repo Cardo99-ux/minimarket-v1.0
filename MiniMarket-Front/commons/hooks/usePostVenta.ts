@@ -14,7 +14,8 @@ export const usePostVenta = () => {
       return res;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error desconocido");
-      console.error("Error al obtener productos:", err);
+      console.error("Error al registrar la venta:", err);
+      throw err;
     } finally {
       setLoading(false);
     }

@@ -23,6 +23,7 @@ class Productos:
     def obtener_todos_con_detalle(self):
         query = """
             SELECT p.id, p.nombre, p.codigo_barra, p.unidad_medida, p.precio_venta, p.stock,
+                   p.id_tipo_producto, p.id_distribuidora,
                    tp.detalle AS tipo_producto, d.nombre AS distribuidora
             FROM productos p
             LEFT JOIN tipos_productos tp ON p.id_tipo_producto = tp.id
@@ -30,6 +31,12 @@ class Productos:
             ORDER BY p.nombre;
         """
         return self._ejecutar_consulta(query)
+
+    def obtener_tipos(self):
+        return self._ejecutar_consulta("SELECT id, detalle FROM tipos_productos ORDER BY detalle;")
+
+    def obtener_distribuidores(self):
+        return self._ejecutar_consulta("SELECT id, nombre FROM distribuidores ORDER BY nombre;")
 
     def busqueda_por_lector(self, codigo_barra):
         query = """
@@ -81,6 +88,9 @@ class Productos:
                 raise ValueError("El producto y la cantidad deben ser valores positivos")
             conexion = self._get_connection()
             with conexion.cursor() as cursor:
+                cursor.execute("SELECT id FROM productos WHERE id = %s;", (id_producto,))
+                if cursor.fetchone() is None:
+                    raise ValueError("El producto no existe")
                 cursor.execute("UPDATE productos SET stock = stock + %s WHERE id = %s;", (cantidad, id_producto))
                 cursor.execute("INSERT INTO movimientos_stock (tipo_movimiento, cantidad, fecha, id_producto) VALUES ('ENTRADA_COMPRA', %s, CURDATE(), %s);", (cantidad, id_producto))
                 conexion.commit()

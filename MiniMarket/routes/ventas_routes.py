@@ -51,6 +51,35 @@ def caja_del_dia():
     return jsonify(resultado)
 
 # =============================
+# POST abrir caja
+# =============================
+@ventas_bp.route('/abrir-caja', methods=['POST'])
+def abrir_caja():
+    data = _json_object()
+    if data is None or "saldo_inicial" not in data:
+        return jsonify({"error": "Se requiere el campo 'saldo_inicial'"}), 400
+    resultado = Ventas().abrir_caja(data["saldo_inicial"])
+    status = 400 if "error" in resultado else 200
+    return jsonify(resultado), status
+
+# =============================
+# GET ventas del dia
+# =============================
+@ventas_bp.route('/ventas-del-dia', methods=['GET'])
+def ventas_del_dia():
+    query = """
+        SELECT v.id, v.fecha, v.total, mp.nombre AS medio_pago,
+               v.id_caja,
+               (SELECT COUNT(*) FROM detalle_ventas dv WHERE dv.id_venta = v.id) AS cantidad_items
+        FROM ventas v
+        JOIN medios_pago mp ON mp.id = v.id_medio_pago
+        WHERE v.fecha = CURDATE()
+        ORDER BY v.id DESC;
+    """
+    resultado = Ventas().ejecutar_consulta(query)
+    return jsonify(resultado)
+
+# =============================
 # GET totales de una venta
 # =============================
 @ventas_bp.route('/totales/<int:id_venta>', methods=['GET'])

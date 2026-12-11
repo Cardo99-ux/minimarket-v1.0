@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Box,
   Paper,
@@ -52,6 +52,7 @@ type VentaProductoPayload = {
 export const Index = () => {
   const { objList = [] } = useProductos() as { objList: ListaProductos[]; loading?: boolean };
   const { postVenta, loading: posting } = usePostVenta();
+  const barcodeInputRef = useRef<HTMLInputElement>(null);
 
   const [codeValue, setCodeValue] = useState("");
   const [items, setItems] = useState<ItemVentaLocal[]>([]);
@@ -96,6 +97,7 @@ export const Index = () => {
     });
 
     setCodeValue("");
+    barcodeInputRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -155,6 +157,8 @@ export const Index = () => {
 
         <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 2 }}>
           <TextField
+            autoFocus
+            inputRef={barcodeInputRef}
             label="Escanear o Ingresar Código"
             placeholder="Ej. 77912345 o ID de producto"
             value={codeValue}

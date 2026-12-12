@@ -153,3 +153,10 @@ Dar de baja separado visualmente y con color error.
 Columna ACCIÓN alineada y limitada a un ancho compacto.
 Modales, endpoints y acciones existentes preservados.
 El build de Next.js compila correctamente.
+PROMPT 10.
+Actualicé el diagrama entidad-relación:
+
+PNG
+SVG
+Incluye las 10 tablas actuales, nuevos campos, relaciones, baja lógica y movimientos de caja. También aclara que venta_pagos se conserva por compatibilidad, aunque las ventas actuales usan el medio de pago directo.
+

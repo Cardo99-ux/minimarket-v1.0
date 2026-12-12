@@ -1,0 +1,403 @@
+MANUAL DE USUARIO - MINIMARKET ARON
+===================================
+
+
+INTRODUCCION Y RESUMEN DEL SISTEMA
+==================================
+
+Minimarket Aron organiza las operaciones diarias del local: ventas, caja,
+productos, distribuidores y control de las sesiones cerradas.
+
+SECCIONES DEL MENU LATERAL
+--------------------------
+
+Ventas
+-------
+Es la pantalla principal de cobro. Permite buscar productos, agregarlos a
+una venta, modificar la cantidad, elegir el medio de pago y confirmar el cobro.
+
+Caja
+----
+Permite abrir el dia, consultar la caja actual, registrar ingresos o retiros,
+ver el efectivo esperado y cerrar el turno con el arqueo.
+
+Stock
+-----
+Permite crear y editar productos, cargar stock, registrar mermas o ajustes
+negativos, consultar movimientos y modificar varios precios a la vez.
+
+Lista distribuidores
+--------------------
+Permite agregar, modificar o dar de baja distribuidores. Los datos de esta
+lista ayudan a organizar proveedores y asociar productos.
+
+Historial de caja
+-----------------
+Permite revisar aperturas y cierres por dia, semana o ano. Muestra ventas,
+saldo inicial, saldo final, saldo esperado y diferencia de cada sesion.
+
+
+FLUJO DIARIO RECOMENDADO
+========================
+
+1. En Caja, presione Abrir caja e indique el saldo inicial disponible.
+2. Vaya a Ventas y registre las ventas una por una.
+3. Si corresponde, registre movimientos de caja:
+   - EGRESO / RETIRO para pagos o retiros.
+   - INGRESO EXTRA para dinero recibido fuera de una venta.
+4. Antes de cerrar, revise el efectivo esperado y el desglose de medios de pago.
+5. En Caja, presione Cerrar caja e indique cuanto dinero hay contado.
+6. Descargue la copia de seguridad con Descargar Backup.
+
+
+PUNTO DE VENTA - VENTAS
+========================
+
+BUSCAR Y AGREGAR PRODUCTOS
+--------------------------
+
+Hay dos formas principales:
+
+1. Escanear o ingresar el codigo de barras.
+   - Ubique el cursor en "Escanear o Ingresar Codigo".
+   - Escanee el producto o escriba el codigo.
+   - Presione Enter o el boton Agregar.
+
+2. Buscar por nombre.
+   - Escriba en "Buscar producto por nombre".
+   - Seleccione el producto de la lista. Se agrega automaticamente al carrito.
+
+Si el codigo o nombre no corresponde a ningun producto activo, el sistema
+informara que no encontro el producto.
+
+CANTIDADES POR UNIDAD Y POR KG
+-------------------------------
+
+Unidad
+------
+Los productos por Unidad admiten cantidades enteras. Ejemplos: 1, 2 o 3.
+No se permiten cantidades con decimales.
+
+Kg
+--
+Los productos pesables admiten decimales. Ejemplos:
+
+- 1.5 = 1 kilo y medio.
+- 0.250 = 250 gramos.
+- 0.500 = medio kilo.
+
+La cantidad no puede superar el stock disponible.
+
+MEDIO DE PAGO Y COBRO
+---------------------
+
+1. Seleccione el medio de pago en el cuadro "Medio de pago".
+2. Efectivo esta seleccionado automaticamente cuando esta disponible.
+3. Revise el total de la venta.
+4. Presione Cobrar (F9) o el boton "Cobrar".
+
+La version actual no incluye el campo "Paga con" ni el calculo automatico
+de vuelto. Calcule el cambio manualmente con el dinero recibido del cliente.
+
+ATAJOS DEL PUNTO DE VENTA
+--------------------------
+
+Accion                         Tecla
+-----------------------------------------------
+Buscar producto por nombre      F2
+Cobrar si hay items cargados    F9
+Cobrar con el teclado           Ctrl + Enter
+Limpiar codigo y volver al      Escape
+campo de escaneo
+
+Los atajos no se ejecutan mientras una ventana de confirmacion esta abierta.
+
+
+CONTROL DE CAJA Y ARQUEO
+========================
+
+ABRIR LA CAJA
+-------------
+
+1. Entre a la pantalla Caja.
+2. Presione Abrir caja.
+3. Indique el "Saldo inicial".
+4. Presione Abrir.
+
+Solo puede haber una caja abierta al mismo tiempo. Mientras no exista una caja
+abierta, no se podran registrar ventas ni movimientos de caja.
+
+REGISTRAR MOVIMIENTOS DE CAJA
+-----------------------------
+
+Presione "Registrar movimiento de caja" y complete:
+
+- Tipo: Ingreso extra o Egreso / Retiro.
+- Monto: importe mayor que cero.
+- Motivo: descripcion obligatoria.
+
+Ejemplos de movimientos:
+
+- Egreso / Retiro: Pago a distribuidor.
+- Egreso / Retiro: Retiro de efectivo para deposito.
+- Ingreso extra: Cambio recibido o ingreso autorizado.
+
+DESGLOSE Y EFECTIVO ESPERADO
+-----------------------------
+
+En la pantalla Caja se muestran tarjetas con:
+
+- Desglose por medio de pago: cuanto se vendio por Efectivo, tarjeta u otro
+  medio habilitado.
+- Ingresos extra: suma de ingresos registrados manualmente.
+- Egresos: suma de retiros registrados manualmente.
+- Efectivo esperado: dinero que deberia haber en el cajon.
+- Ganancia estimada: diferencia entre el precio de venta y el precio de costo
+  de las ventas completadas.
+
+El efectivo esperado considera:
+
+- El saldo inicial.
+- Las ventas pagadas en efectivo.
+- Los ingresos extra.
+- Los egresos o retiros.
+
+ANULAR UNA VENTA
+----------------
+
+Desde el Registro de ventas del dia en Caja:
+
+1. Busque el numero de venta.
+2. Presione Anular.
+3. Confirme la accion si el sistema solicita confirmacion.
+
+Una anulacion:
+
+- Cambia el estado de la venta a ANULADA.
+- Conserva la informacion de la venta, sin borrarla.
+- Devuelve las cantidades vendidas al stock.
+- Evita que la venta participe en los totales y el efectivo esperado.
+- Puede hacerse solamente mientras la caja correspondiente este abierta.
+
+Las ventas anuladas muestran la etiqueta ANULADA y no permiten volver a anularse.
+No es posible anular una venta de una caja ya cerrada.
+
+CERRAR LA CAJA
+--------------
+
+1. Presione Cerrar caja.
+2. Ingrese el "Saldo final contado", es decir, el efectivo real del cajon.
+3. Revise el resumen:
+   - Esperado: calculado por el sistema.
+   - Contado: lo ingresado al cerrar.
+   - Diferencia: contado menos esperado.
+4. Presione Cerrar.
+
+Interpretacion de la diferencia:
+
+- Exacto: contado y esperado son iguales.
+- Sobrante: hay mas efectivo que el esperado.
+- Faltante: hay menos efectivo que el esperado.
+
+La diferencia y el saldo esperado quedan registrados en el historial.
+
+DESCARGAR BACKUP
+----------------
+
+En la pantalla Caja, presione "Descargar Backup".
+
+El sistema descarga una copia segura de los datos. Guarde el archivo en una
+ubicacion de respaldo y no borre el archivo original del programa.
+
+
+STOCK DE PRODUCTOS Y MERMAS
+===========================
+
+CREAR UN PRODUCTO
+-----------------
+
+1. Entre a Stock.
+2. Presione Nuevo.
+3. Complete los datos del producto:
+   - Nombre.
+   - Codigo de barras.
+   - Unidad de medida: Unidad o Kg.
+   - Precio de venta.
+   - Precio de costo.
+   - Stock inicial.
+   - Tipo o categoria.
+   - Distribuidor.
+4. Presione Guardar.
+
+El precio de costo permite comparar el costo con el precio de venta y muestra
+el margen estimado en pesos y porcentaje.
+
+EDITAR UN PRODUCTO
+------------------
+
+1. En la fila del producto, abra el menu de tres puntos.
+2. Seleccione Editar producto.
+3. Modifique los datos.
+4. Presione Guardar.
+
+ALERTA DE STOCK CRITICO
+-----------------------
+
+Un stock menor o igual a 5 se muestra con alerta de stock critico.
+
+- Un stock bajo puede aparecer en color amarillo o rojo segun el nivel.
+- La alerta ayuda a detectar rapidamente los productos que conviene reponer.
+
+SUMAR STOCK RAPIDO
+------------------
+
+En la fila del producto activo, presione el boton con el signo +.
+
+1. Complete "Cantidad a ingresar".
+2. Presione Agregar.
+
+Para Kg use decimales, por ejemplo 0.250. Para Unidad use numeros enteros.
+
+REGISTRAR UNA MERMA O AJUSTE NEGATIVO
+-------------------------------------
+
+1. En la fila del producto activo, abra el menu de tres puntos.
+2. Seleccione Registrar merma / ajuste.
+3. Elija el tipo:
+   - Merma: producto vencido, roto o perdido.
+   - Ajuste negativo: correccion por diferencia de inventario.
+4. Indique la cantidad.
+5. Escriba obligatoriamente el motivo.
+6. Presione Registrar ajuste.
+
+La cantidad se descuenta del stock actual. El stock no puede quedar negativo.
+El motivo queda registrado en el historial del producto.
+
+HISTORIAL DE MOVIMIENTOS DE UN PRODUCTO
+----------------------------------------
+
+Abra el menu de tres puntos y seleccione "Ver historial de movimientos".
+
+La lista muestra:
+
+- Fecha.
+- Tipo de movimiento.
+- Cantidad.
+- Motivo, cuando corresponda.
+
+DAR DE BAJA UN PRODUCTO
+-----------------------
+
+1. Abra el menu de tres puntos de la fila activa.
+2. Seleccione Dar de baja.
+3. Confirme la baja.
+
+El producto no se elimina definitivamente. Desaparece de las listas de venta
+activas, pero su historial de ventas se conserva.
+
+REACTIVAR UN PRODUCTO
+---------------------
+
+1. Active "Mostrar inactivos".
+2. Busque el producto dado de baja.
+3. Presione Reactivar en su fila.
+
+Tambien puede aparecer una confirmacion de reactivacion al intentar crear un
+producto con un codigo de barras que pertenece a uno dado de baja.
+
+ACTUALIZACION MASIVA DE PRECIOS
+-------------------------------
+
+Presione "Aumento masivo" en la barra superior de Stock.
+
+1. Elija el alcance:
+   - Todos los productos.
+   - Por categoria.
+   - Por distribuidor.
+2. Indique el porcentaje.
+   - Positivo para aumentar.
+   - Negativo para rebajar.
+3. Elija que precios modificar:
+   - Solo precio de venta.
+   - Solo precio de costo.
+   - Ambos.
+4. Seleccione el redondeo:
+   - Exacto: hasta dos decimales.
+   - Multiplo de $10.
+   - Multiplo de $50.
+   - Multiplo de $100.
+5. Presione Vista previa.
+6. Revise los precios actuales y nuevos.
+7. Presione Aplicar cambios cuando este seguro.
+
+La vista previa no modifica ningun precio. Aplicar cambios actualiza
+solamente los productos activos incluidos en el alcance elegido.
+
+
+LISTA DE DISTRIBUIDORES
+=======================
+
+AGREGAR UN DISTRIBUIDOR
+-----------------------
+
+1. Entre a Lista distribuidores.
+2. Presione Agregar.
+3. Complete Nombre, CUIT, Telefono, Direccion y Email.
+4. Presione Guardar.
+
+El nombre es obligatorio.
+
+MODIFICAR UN DISTRIBUIDOR
+-------------------------
+
+1. En la fila del distribuidor, presione el icono azul de edicion.
+2. Modifique los datos.
+3. Presione Guardar.
+
+DAR DE BAJA UN DISTRIBUIDOR
+---------------------------
+
+1. Presione el icono rojo de eliminar.
+2. Confirme con Eliminar.
+
+El distribuidor no se borra definitivamente. Se da de baja y deja de aparecer
+como activo.
+
+Si intenta agregar un nombre ya registrado como inactivo, el sistema mostrara
+una confirmacion para reactivarlo.
+
+
+HISTORIAL DE CAJA
+=================
+
+En el menu Historial de caja puede cambiar el periodo con:
+
+- Diario.
+- Semanal.
+- Anual.
+
+La tabla muestra las sesiones con:
+
+- Numero de sesion.
+- Apertura y cierre.
+- Saldo inicial.
+- Ventas.
+- Saldo final contado.
+- Saldo esperado.
+- Diferencia.
+
+Revise la diferencia para identificar sesiones exactas, con sobrante o con
+faltante.
+
+
+RECOMENDACIONES PRACTICAS
+=========================
+
+- Abra la caja antes de comenzar a vender.
+- Revise el stock critico antes de hacer pedidos.
+- Registre todos los retiros y pagos de proveedores como movimientos de caja.
+- Escriba motivos claros en mermas y movimientos.
+- Descargue el backup al cierre diario.
+- No anule ventas de una caja cerrada: el sistema impedira la accion.
+- Ante una diferencia de caja, revise primero los movimientos registrados y
+  el saldo contado antes de cerrar nuevamente.

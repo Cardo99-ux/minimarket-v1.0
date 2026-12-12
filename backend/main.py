@@ -1,7 +1,10 @@
 import os
 import re
+import sqlite3
+import tempfile
+from datetime import datetime
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_file, after_this_request
 from flask_cors import CORS
 from dotenv import load_dotenv
 
@@ -9,12 +12,61 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 from routes.productos_routes import productos_bp
 from routes.ventas_routes import ventas_bp
+from db.connection import BACKEND_DIR, PROJECT_DIR
 
 app = Flask(__name__)
 
 @app.route("/")
 def home():
     return "Servidor Flask funcionando"
+
+@app.route("/api/sistema/backup", methods=["GET"])
+def descargar_backup():
+    db_path = os.getenv("DB_PATH")
+    if not db_path:
+        db_path = os.path.join(PROJECT_DIR, "database", "minimarket.sqlite3")
+    elif not os.path.isabs(db_path):
+        db_path = os.path.normpath(os.path.join(BACKEND_DIR, db_path))
+
+    if not os.path.isfile(db_path):
+        return jsonify({"error": "No existe la base de datos SQLite"}), 404
+
+    descriptor, backup_path = tempfile.mkstemp(
+        prefix="backup_minimarket_",
+        suffix=".sqlite3",
+    )
+    os.close(descriptor)
+
+    try:
+        source = sqlite3.connect(db_path)
+        destination = sqlite3.connect(backup_path)
+        try:
+            source.backup(destination)
+        finally:
+            destination.close()
+            source.close()
+    except sqlite3.Error as exc:
+        if os.path.exists(backup_path):
+            os.unlink(backup_path)
+        return jsonify({"error": f"No se pudo crear el backup: {exc}"}), 500
+
+    fecha_hora = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    @after_this_request
+    def limpiar_backup(response):
+        try:
+            if os.path.exists(backup_path):
+                os.unlink(backup_path)
+        except OSError:
+            pass
+        return response
+
+    return send_file(
+        backup_path,
+        as_attachment=True,
+        download_name=f"backup_minimarket_{fecha_hora}.sqlite3",
+        mimetype="application/vnd.sqlite3",
+    )
 
 frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
 CORS(

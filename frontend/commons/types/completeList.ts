@@ -4,9 +4,11 @@ export type ListaProductos = {
   codigo_barra: string;
   unidad_medida: string;
   precio_venta: number;
+  precio_costo: number;
   stock: number;
   tipo_producto: string;
   distribuidora: string;
+  activo?: number;
   id_tipo_producto?: number | null;
   id_distribuidora?: number | null;
   tipo_nombre?: string;

@@ -19,8 +19,8 @@ export const getDarkTheme = (mode: "dark" | "light" = "dark") => {
         contrastText: "#ffffff",
       },
       background: {
-        default: isDark ? "#0b0f19" : "#f8fafc",
-        paper: isDark ? "#1e293b" : "#ffffff",
+        default: isDark ? "#0b0f19" : "#edf2f8",
+        paper: isDark ? "#1e293b" : "#f8fafc",
       },
       text: {
         primary: isDark ? "#f8fafc" : "#0f172a",
@@ -89,10 +89,22 @@ export const getDarkTheme = (mode: "dark" | "light" = "dark") => {
           root: {
             backgroundImage: "none",
             borderRadius: 16,
-            border: isDark ? "1px solid rgba(255, 255, 255, 0.07)" : "1px solid rgba(0, 0, 0, 0.06)",
+            border: isDark ? "1px solid rgba(255, 255, 255, 0.07)" : "1px solid rgba(100, 116, 139, 0.18)",
             boxShadow: isDark
               ? "0 4px 20px 0 rgba(0, 0, 0, 0.35)"
-              : "0 4px 20px 0 rgba(0, 0, 0, 0.05)",
+              : "0 3px 14px 0 rgba(51, 65, 85, 0.08)",
+          },
+          outlined: {
+            borderColor: isDark ? "rgba(255, 255, 255, 0.10)" : "rgba(100, 116, 139, 0.22)",
+          },
+        },
+      },
+      MuiCard: {
+        styleOverrides: {
+          root: {
+            backgroundImage: "none",
+            backgroundColor: isDark ? "#1e293b" : "#f8fafc",
+            border: isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid rgba(100, 116, 139, 0.20)",
           },
         },
       },
@@ -109,7 +121,24 @@ export const getDarkTheme = (mode: "dark" | "light" = "dark") => {
             },
           },
           containedPrimary: {
-            background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)",
+            backgroundColor: "#4f46e5",
+            color: "#ffffff",
+            "&:hover": {
+              backgroundColor: "#4338ca",
+              boxShadow: "0 4px 12px rgba(79, 70, 229, 0.24)",
+            },
+          },
+          containedSecondary: {
+            backgroundColor: "#059669",
+            color: "#ffffff",
+            "&:hover": {
+              backgroundColor: "#047857",
+              boxShadow: "0 4px 12px rgba(5, 150, 105, 0.24)",
+            },
+          },
+          containedSuccess: {
+            backgroundColor: "#059669",
+            color: "#ffffff",
           },
         },
       },
@@ -143,12 +172,12 @@ export const getDarkTheme = (mode: "dark" | "light" = "dark") => {
         styleOverrides: {
           root: {
             borderRadius: 10,
-            backgroundColor: isDark ? "rgba(15, 23, 42, 0.6)" : "#ffffff",
+            backgroundColor: isDark ? "rgba(15, 23, 42, 0.6)" : "#f8fafc",
             "& .MuiOutlinedInput-notchedOutline": {
-              borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.15)",
+              borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(100, 116, 139, 0.28)",
             },
             "&:hover .MuiOutlinedInput-notchedOutline": {
-              borderColor: isDark ? "rgba(255, 255, 255, 0.3)" : "rgba(0, 0, 0, 0.3)",
+              borderColor: isDark ? "rgba(255, 255, 255, 0.3)" : "rgba(71, 85, 105, 0.48)",
             },
             "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
               borderColor: "#6366f1",
@@ -160,8 +189,8 @@ export const getDarkTheme = (mode: "dark" | "light" = "dark") => {
       MuiDrawer: {
         styleOverrides: {
           paper: {
-            backgroundColor: isDark ? "#0f172a" : "#ffffff",
-            borderRight: isDark ? "1px solid rgba(255, 255, 255, 0.07)" : "1px solid rgba(0, 0, 0, 0.08)",
+            backgroundColor: isDark ? "#0f172a" : "#e8eef6",
+            borderRight: isDark ? "1px solid rgba(255, 255, 255, 0.07)" : "1px solid rgba(100, 116, 139, 0.22)",
           },
         },
       },

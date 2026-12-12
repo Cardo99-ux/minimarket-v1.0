@@ -36,6 +36,7 @@ type ListaProductos = {
   codigo_barra: string;
   precio_venta: number;
   stock?: number;
+  unidad_medida?: string;
 };
 
 type ItemVentaLocal = {
@@ -66,6 +67,7 @@ export const Index = () => {
   };
   const { postVenta, loading: posting } = usePostVenta();
   const barcodeInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [codeValue, setCodeValue] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<ListaProductos | null>(null);
@@ -84,7 +86,10 @@ export const Index = () => {
         const data = await api.get("/api/ventas/medios-pago");
         const medios = Array.isArray(data) ? data : [];
         setMediosPago(medios);
-        if (medios.length > 0) setIdMedioPago(Number(medios[0].id));
+        const efectivo = medios.find((medio: MedioPago) =>
+          medio.nombre.toLowerCase().includes("efectivo")
+        );
+        setIdMedioPago(Number(efectivo?.id ?? medios[0]?.id ?? ""));
       } catch (err) {
         setSnack({
           open: true,
@@ -96,8 +101,13 @@ export const Index = () => {
     void cargarMediosPago();
   }, []);
 
+  React.useEffect(() => {
+    barcodeInputRef.current?.focus();
+  }, []);
+
   const total = useMemo(() => items.reduce((s, it) => s + it.precio_unitario * it.cantidad, 0), [items]);
   const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtKg = (n: number) => n.toFixed(3).replace(/\.?0+$/, "");
 
   const obtenerStock = (idProducto: number) =>
     Math.max(0, Number(objList.find((producto) => producto.id === idProducto)?.stock ?? 0));
@@ -106,13 +116,18 @@ export const Index = () => {
 
   const controlarCantidad = (idProducto: number, cantidadSolicitada: number) => {
     const stock = cantidadDisponible(idProducto);
-    if (!Number.isInteger(cantidadSolicitada) || cantidadSolicitada < 1) {
+    const producto = objList.find((item) => item.id === idProducto);
+    const esUnidad = producto?.unidad_medida?.trim().toLowerCase() === "unidad";
+    if (!Number.isFinite(cantidadSolicitada) || (esUnidad && !Number.isInteger(cantidadSolicitada)) || cantidadSolicitada < 0.001) {
       return { cantidad: 1, excedida: false };
     }
     if (cantidadSolicitada > stock) {
       return { cantidad: stock, excedida: true };
     }
-    return { cantidad: cantidadSolicitada, excedida: false };
+    return {
+      cantidad: esUnidad ? cantidadSolicitada : Number(cantidadSolicitada.toFixed(3)),
+      excedida: false,
+    };
   };
 
   const handleAddByCode = (raw: string) => {
@@ -259,11 +274,44 @@ export const Index = () => {
       setSnack({ open: true, message: "Venta registrada con éxito", severity: "success" });
       setItems([]);
       await refetch();
+      setCodeValue("");
+      setSelectedProduct(null);
+      barcodeInputRef.current?.focus();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       setSnack({ open: true, message: err?.message ?? "Error al registrar la venta", severity: "error" });
     }
   };
+
+  React.useEffect(() => {
+    const manejarAtajo = (event: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"]')) return;
+
+      if (event.key === "F2") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (event.key === "F9" || (event.ctrlKey && event.key === "Enter")) {
+        if (items.length > 0 && idMedioPago && !posting) {
+          event.preventDefault();
+          void handleCheckout();
+        }
+        return;
+      }
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setCodeValue("");
+        setSelectedProduct(null);
+        barcodeInputRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", manejarAtajo);
+    return () => window.removeEventListener("keydown", manejarAtajo);
+  }, [handleCheckout, items, idMedioPago, mediosPago, posting]);
 
   return (
     <Box sx={{ width: "100%", mt: 1 }}>
@@ -333,7 +381,8 @@ export const Index = () => {
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Buscar producto por nombre"
+                inputRef={searchInputRef}
+                label="Buscar producto por nombre (F2)"
                 placeholder="Ej. Coca-Cola"
                 size="medium"
                 InputProps={{
@@ -350,20 +399,24 @@ export const Index = () => {
             sx={{ minWidth: 0, width: "100%" }}
           />
 
-          <TextField
-            select
-            label="Medio de pago"
-            value={idMedioPago}
-            onChange={(event) => setIdMedioPago(Number(event.target.value))}
-            size="medium"
-            sx={{ minWidth: { sm: 180 } }}
-          >
-            {mediosPago.map((medio) => (
-              <MenuItem key={medio.id} value={medio.id}>
-                {medio.nombre}
-              </MenuItem>
-            ))}
-          </TextField>
+          <Card variant="outlined" sx={{ minWidth: { sm: 220 } }}>
+            <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
+              <TextField
+                select
+                label="Medio de pago"
+                value={idMedioPago}
+                onChange={(event) => setIdMedioPago(Number(event.target.value))}
+                size="medium"
+                fullWidth
+              >
+                {mediosPago.map((medio) => (
+                  <MenuItem key={medio.id} value={medio.id}>
+                    {medio.nombre}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </CardContent>
+          </Card>
 
           <Button
             variant="contained"
@@ -380,7 +433,7 @@ export const Index = () => {
               boxShadow: items.length > 0 ? "0 4px 14px rgba(16, 185, 129, 0.35)" : "none",
             }}
           >
-            {posting ? "Procesando..." : `Cobrar • $${fmt(total)}`}
+            {posting ? "Procesando..." : `Cobrar (F9) • $${fmt(total)}`}
           </Button>
         </Box>
       </Paper>
@@ -425,11 +478,19 @@ export const Index = () => {
                   <TableCell align="center">
                     {(() => {
                       const stock = cantidadDisponible(it.id_producto);
+                      const producto = objList.find((item) => item.id === it.id_producto);
+                      const esUnidad = producto?.unidad_medida?.trim().toLowerCase() === "unidad";
                       return (
                         <TextField
                           type="number"
-                          inputProps={{ min: 1, max: stock, step: 1, style: { textAlign: "center", fontWeight: 600 } }}
-                          value={it.cantidad}
+                          inputProps={{
+                            min: esUnidad ? 1 : 0.001,
+                            max: stock,
+                            step: esUnidad ? 1 : 0.001,
+                            style: { textAlign: "center", fontWeight: 600 },
+                          }}
+                          value={esUnidad ? it.cantidad : fmtKg(it.cantidad)}
+                          onWheel={(event) => event.currentTarget.blur()}
                           onChange={(e) => handleChangeQty(it.id_producto, Number(e.target.value))}
                           onBlur={() => {
                             if (it.cantidad > stock) {
@@ -437,7 +498,11 @@ export const Index = () => {
                             }
                           }}
                           error={it.cantidad > stock}
-                          helperText={it.cantidad > stock ? `Disponible: ${stock}` : `Stock: ${stock}`}
+                          helperText={
+                            it.cantidad > stock
+                              ? `Disponible: ${esUnidad ? stock : fmtKg(stock)}`
+                              : `Stock: ${esUnidad ? stock : fmtKg(stock)}`
+                          }
                           size="small"
                           sx={{ width: 110 }}
                         />

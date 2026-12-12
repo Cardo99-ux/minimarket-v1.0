@@ -73,6 +73,10 @@ export const Index = () => {
   const [form, setForm] = useState<DistribuidorForm>(emptyForm);
   const [dialogId, setDialogId] = useState<number | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<Distribuidor | null>(null);
+  const [distribuidorInactivo, setDistribuidorInactivo] = useState<{
+    id_distribuidor: number;
+    nombre: string;
+  } | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [snack, setSnack] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
   const rowsPerPage = 10;
@@ -137,7 +141,15 @@ export const Index = () => {
         severity: "success",
       });
       await cargarDistribuidores();
-    } catch (err) {
+    } catch (err: unknown) {
+      const apiError = err as Error & { body?: { error?: string; id_distribuidor?: number; nombre?: string } };
+      if (apiError.body?.error === "distribuidor_inactivo") {
+        setDistribuidorInactivo({
+          id_distribuidor: Number(apiError.body.id_distribuidor),
+          nombre: apiError.body.nombre || "",
+        });
+        return;
+      }
       setSnack({
         open: true,
         message: err instanceof Error ? err.message : "No se pudo guardar el distribuidor",
@@ -164,6 +176,26 @@ export const Index = () => {
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const confirmarReactivacion = async () => {
+    if (!distribuidorInactivo) return;
+    try {
+      await api.put(
+        `/api/productos/distribuidores/${distribuidorInactivo.id_distribuidor}/reactivar`,
+        form,
+      );
+      setDistribuidorInactivo(null);
+      setDialogOpen(false);
+      setSnack({ open: true, message: "Distribuidor reactivado", severity: "success" });
+      await cargarDistribuidores();
+    } catch (err) {
+      setSnack({
+        open: true,
+        message: err instanceof Error ? err.message : "No se pudo reactivar el distribuidor",
+        severity: "error",
+      });
     }
   };
 
@@ -283,6 +315,23 @@ export const Index = () => {
           <Button onClick={() => setDeleteDialog(null)} disabled={saving}>Cancelar</Button>
           <Button color="error" variant="contained" onClick={() => void eliminar()} disabled={saving}>
             {saving ? "Eliminando..." : "Eliminar"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(distribuidorInactivo)} onClose={() => setDistribuidorInactivo(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Distribuidor dado de baja</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Ya existe un distribuidor inactivo con ese nombre
+            {distribuidorInactivo?.nombre ? ` (${distribuidorInactivo.nombre})` : ""}.
+            ¿Deseás reactivarlo?
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setDistribuidorInactivo(null)}>Cancelar</Button>
+          <Button variant="contained" color="success" onClick={() => void confirmarReactivacion()}>
+            Reactivar
           </Button>
         </DialogActions>
       </Dialog>

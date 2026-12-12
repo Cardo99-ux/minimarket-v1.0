@@ -4,7 +4,6 @@ import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import Brightness4Icon from "@mui/icons-material/Brightness4";
 import Brightness7Icon from "@mui/icons-material/Brightness7";
 import { SideMenu } from ".";
-import { collapsedWidth, drawerWidth } from "../styles/sideMenuStyle";
 import { useColorMode } from "../../src/pages/_app";
 
 export const Index = ({ children }: { children: React.ReactNode }) => {
@@ -35,11 +34,11 @@ export const Index = ({ children }: { children: React.ReactNode }) => {
           justifyContent: "center",
           backgroundColor: isDark
             ? "rgba(15, 23, 42, 0.82)"
-            : "rgba(255, 255, 255, 0.82)",
+            : "rgba(226, 232, 240, 0.96)",
           backdropFilter: "blur(12px)",
           borderBottom: isDark
             ? "1px solid rgba(255, 255, 255, 0.08)"
-            : "1px solid rgba(0, 0, 0, 0.08)",
+            : "1px solid rgba(100, 116, 139, 0.22)",
           color: "text.primary",
         }}
       >
@@ -73,7 +72,7 @@ export const Index = ({ children }: { children: React.ReactNode }) => {
                 letterSpacing: "-0.02em",
               }}
             >
-              Minimarket Aron
+              Minimarket
             </Typography>
           </Box>
 
@@ -106,20 +105,23 @@ export const Index = ({ children }: { children: React.ReactNode }) => {
           component="main"
           sx={{
             flexGrow: 1,
-            transition: theme.transitions.create(["margin", "width"], {
-              easing: theme.transitions.easing.sharp,
-              duration: theme.transitions.duration.leavingScreen,
-            }),
-            ml: {
-              xs: 0,
-              md: collapsed ? `${collapsedWidth}px` : `${drawerWidth}px`,
-            },
+            width: "100%",
             p: { xs: 2, md: 3 },
             overflow: "auto",
             minHeight: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
+            boxSizing: "border-box",
+            bgcolor: isDark ? "background.default" : "#edf2f8",
           }}
         >
-          {children}
+          <Box
+            sx={{
+              width: "100%",
+              maxWidth: "1440px",
+              mx: "auto",
+            }}
+          >
+            {children}
+          </Box>
         </Box>
       </Box>
     </Box>

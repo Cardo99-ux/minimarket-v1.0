@@ -27,7 +27,7 @@ def registrar_venta():
         return jsonify({"error": f"Faltan campos: {', '.join(faltantes)}"}), 400
     resultado = Ventas().registrar_venta(
         total_venta=data["total_venta"],
-        id_medio_pago=data["id_medio_pago"],
+        id_medio_pago=data.get("id_medio_pago"),
         items=data["items"],
     )
     status = 400 if "error" in resultado else 200
@@ -43,7 +43,9 @@ def carrito_actual():
         FROM detalle_ventas dv
         LEFT JOIN productos p ON dv.id_producto = p.id
         WHERE dv.id_venta = (
-            SELECT id FROM ventas ORDER BY id DESC LIMIT 1
+            SELECT id FROM ventas
+            WHERE estado = 'COMPLETADA'
+            ORDER BY id DESC LIMIT 1
         );
     """
     resultado = Ventas().ejecutar_consulta(query)
@@ -75,11 +77,15 @@ def abrir_caja():
 @ventas_bp.route('/ventas-del-dia', methods=['GET'])
 def ventas_del_dia():
     query = """
-        SELECT v.id, v.fecha, v.total, mp.nombre AS medio_pago,
+        SELECT v.id, v.fecha, v.total, v.estado,
+               CASE
+                 WHEN v.estado = 'ANULADA' THEN 'ANULADA'
+                 ELSE mp.nombre
+               END AS medio_pago,
                v.id_caja,
                (SELECT COUNT(*) FROM detalle_ventas dv WHERE dv.id_venta = v.id) AS cantidad_items
         FROM ventas v
-        JOIN medios_pago mp ON mp.id = v.id_medio_pago
+        LEFT JOIN medios_pago mp ON mp.id = v.id_medio_pago
         WHERE v.fecha = CURDATE()
         ORDER BY v.id DESC;
     """
@@ -93,11 +99,16 @@ def ventas_del_dia():
 def calcular_totales(id_venta):
     query = """
         SELECT
-            COALESCE(SUM(subtotal),0) AS total_subtotal,
-            COALESCE(SUM(iva),0) AS total_iva,
-            COALESCE(SUM(subtotal + iva),0) AS total_general
-        FROM detalle_ventas
-        WHERE id_venta = %s;
+            CASE WHEN v.estado = 'ANULADA' THEN 0
+                 ELSE COALESCE(SUM(dv.subtotal),0) END AS total_subtotal,
+            CASE WHEN v.estado = 'ANULADA' THEN 0
+                 ELSE COALESCE(SUM(dv.iva),0) END AS total_iva,
+            CASE WHEN v.estado = 'ANULADA' THEN 0
+                 ELSE COALESCE(SUM(dv.subtotal + dv.iva),0) END AS total_general
+        FROM ventas v
+        LEFT JOIN detalle_ventas dv ON dv.id_venta = v.id
+        WHERE v.id = %s
+        GROUP BY v.estado;
     """
     resultado = Ventas().ejecutar_consulta(query, (id_venta,), fetchone=True)
     return jsonify(resultado)
@@ -123,6 +134,7 @@ def historial_cajas_completo():
     resultado = Ventas().obtener_historial_cajas_completo(periodo)
     return jsonify(resultado)
 
+
 # =============================
 # DELETE anular venta
 # =============================
@@ -142,6 +154,28 @@ def cerrar_caja():
         return jsonify({"error": "Se requieren los campos 'id_caja' y 'saldo_final'"}), 400
     resultado = Ventas().cerrar_caja(data["id_caja"], data["saldo_final"])
     status = 400 if "error" in resultado else 200
+    return jsonify(resultado), status
+
+@ventas_bp.route('/caja/movimiento', methods=['POST'])
+def registrar_movimiento_caja():
+    data = _json_object()
+    if data is None:
+        return jsonify({"error": "Se requiere un objeto JSON"}), 400
+    faltantes = [campo for campo in ("tipo", "monto", "motivo") if campo not in data]
+    if faltantes:
+        return jsonify({"error": f"Faltan campos: {', '.join(faltantes)}"}), 400
+    resultado = Ventas().registrar_movimiento_caja(
+        data["tipo"],
+        data["monto"],
+        data["motivo"],
+    )
+    status = 400 if "error" in resultado else 201
+    return jsonify(resultado), status
+
+@ventas_bp.route('/caja/<int:id_caja>/movimientos', methods=['GET'])
+def obtener_movimientos_caja(id_caja):
+    resultado = Ventas().obtener_movimientos_caja(id_caja)
+    status = 400 if isinstance(resultado, dict) and "error" in resultado else 200
     return jsonify(resultado), status
 
 # =============================

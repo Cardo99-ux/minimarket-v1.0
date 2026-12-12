@@ -7,25 +7,19 @@ Sistema de minimarket compuesto por una API desarrollada con Flask y una interfa
 - Windows 10/11
 - Python 3.10 o superior
 - Node.js 18 o superior y npm
-- MySQL Server (MySQL 8 recomendado) o MariaDB compatible
+- No requiere un servidor externo de base de datos
 
 ## Estructura
 
 - `backend/`: API de Flask
 - `frontend/`: interfaz web de Next.js
-- `database/minimarket.sql`: creación de la base de datos y datos iniciales
+- `database/minimarket.sqlite3`: base SQLite creada automaticamente
 - `docs/`: documentación e imágenes del proyecto
 - `backend/requirements.txt`: dependencias de Python
 
-## 1. Configurar MySQL
+## 1. Base de datos SQLite
 
-Inicie el servicio de MySQL y, desde una terminal PowerShell abierta en la carpeta del proyecto, cree la base y las tablas:
-
-```powershell
-mysql -u root -p < .\database\minimarket.sql
-```
-
-Ingrese la contraseña de MySQL cuando se solicite. El script crea la base `minimarket` y carga datos de ejemplo.
+Al iniciar el backend por primera vez, se crea automaticamente `database\minimarket.sqlite3` con el esquema y los datos iniciales del sistema.
 
 ## 2. Configurar y ejecutar el backend
 
@@ -45,24 +39,10 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\venv\Scripts\Activate.ps1
 ```
 
-Los datos de conexión tienen estos valores predeterminados:
-
-| Variable | Valor predeterminado |
-|---|---|
-| `DB_HOST` | `localhost` |
-| `DB_PORT` | `3306` |
-| `DB_USER` | `root` |
-| `DB_PASSWORD` | cadena vacía |
-| `DB_NAME` | `minimarket` |
-
-Si su usuario o contraseña de MySQL son diferentes, configure las variables antes de iniciar el servidor:
+La ruta de la base puede configurarse con `DB_PATH`. El valor predeterminado es `database\minimarket.sqlite3`:
 
 ```powershell
-$env:DB_HOST = "localhost"
-$env:DB_PORT = "3306"
-$env:DB_USER = "root"
-$env:DB_PASSWORD = "su_contrasena"
-$env:DB_NAME = "minimarket"
+$env:DB_PATH = "C:\Datos\minimarket.sqlite3"
 $env:FLASK_DEBUG = "1"
 ```
 

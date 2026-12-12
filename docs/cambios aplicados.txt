@@ -1,0 +1,155 @@
+PROMPT 1.-------------------------------------------------------------------
+Actualización aplicada en backend/db/connection.py.
+
+Incluye:
+
+Nuevos campos y tablas solicitados.
+Migración idempotente mediante PRAGMA table_info(...).
+Conversión automática de ventas.id_medio_pago a nullable.
+Creación automática de registros legacy en venta_pagos.
+Preservación de datos, semillas y clases existentes.
+Validado:
+
+El backend compila correctamente.
+La base actual se inicializó y migró.
+El formato anterior de ventas migró correctamente.
+Se creó un registro legacy en venta_pagos.
+Una segunda ejecución no duplicó registros.
+PROMPT 2. -------------------------------------------------------------------
+Actualizada la lógica de productos y distribuidores.
+
+Cambios principales:
+
+Productos pesables con soporte decimal para Kg.
+Validación entera para productos medidos en Unidad.
+Agregado precio_costo a creación, edición y consultas.
+Margen estimado mostrado en pesos y porcentaje.
+Entradas de stock con cantidades decimales.
+Baja lógica de productos y distribuidores mediante activo = 0.
+Listados, búsquedas y POS filtran únicamente registros activos.
+Ventas actualizadas para aceptar cantidades decimales en productos pesables.
+Validaciones realizadas:
+
+Frontend compilado correctamente.
+Producto Kg aceptó entrada decimal 0.250.
+Producto Unidad rechazó cantidad 1.5.
+Las bajas lógicas dejaron activos los registros históricos.
+Documentación actualizada en estructura-rutas-api.txt.
+PROMPT 3.-------------------------------------------------------------------
+Actualización completada en backend y frontend.
+
+Validado:
+
+Ventas con pagos mixtos.
+Compatibilidad con id_medio_pago legacy.
+IVA en detalle_ventas = 0.
+Precio de costo histórico guardado.
+Cantidades decimales para Kg.
+Enteros obligatorios para Unidad.
+Anulación lógica sin eliminar ventas ni detalles.
+Segunda anulación rechazada.
+Ventas anuladas excluidas de totales y marcadas visualmente.
+Compilación backend y build frontend exitosos.
+PROMPT 4.-------------------------------------------------------------------
+Actualización completada.
+
+Incluye:
+
+Movimientos de caja mediante ingreso/egreso.
+Endpoint de consulta de movimientos por sesión.
+Desglose por medio de pago.
+Cálculo de efectivo esperado y ganancia estimada.
+Cierre con saldo esperado y diferencia automática.
+Modal de movimientos en /caja.
+Tarjetas de arqueo y medios de pago.
+Resumen visual de esperado, contado y diferencia al cerrar.
+Columna Saldo esperado y Diferencia en /historialCaja.
+Validación realizada:
+
+Backend compilado correctamente.
+Frontend compilado exitosamente.
+Movimientos probados sobre SQLite.
+Cierre automático probado con diferencia exacta 0.0.
+PROMPT 5.-------------------------------------------------------------------
+Blindaje aplicado y validado.
+
+Cambios principales:
+
+Conflictos HTTP 409 para productos y distribuidores inactivos.
+Nuevos endpoints de reactivación.
+Filtro “Mostrar inactivos” en productos.
+Diálogos de confirmación para reactivar productos y distribuidores.
+Anulación bloqueada si la caja ya está cerrada.
+Botones de anulación deshabilitados para ventas anuladas o cajas cerradas.
+Redondeo backend a 2 decimales para dinero y 3 para cantidades Kg.
+Formato frontend actualizado para importes y cantidades pesables.
+Pruebas realizadas:
+
+Reactivación de producto duplicado.
+HTTP 409 por código de barras inactivo.
+Anulación rechazada con caja cerrada.
+Entradas decimales de Kg redondeadas.
+Frontend compilado correctamente.
+PROMPT 6.-------------------------------------------------------------------
+Funcionalidades añadidas y validadas:
+
+Columna motivo migrada en movimientos_stock.
+Endpoint POST /api/productos/ajuste-stock implementado.
+Mermas y ajustes negativos crean movimientos con motivo.
+Historial incluye el campo motivo.
+Modal de merma/ajuste agregado a /productoStock.
+Modal de historial con columna Motivo.
+Endpoint GET /api/sistema/backup creado con sqlite3.Connection.backup().
+Botón "Descargar Backup" agregado a /caja.
+Validado:
+
+Ajuste negativo registrado correctamente.
+Historial devuelve el motivo.
+Backup generado con nombre de descarga .sqlite3.
+Backend compilado.
+Frontend compilado exitosamente.
+PROMPT 7.-------------------------------------------------------------------
+Cambios realizados:
+
+El POS volvió a utilizar un único id_medio_pago.
+“Efectivo” se selecciona por defecto.
+Campo opcional “Paga con” para calcular el vuelto.
+Backend eliminado la lógica de pagos mixtos y venta_pagos.
+Caja y arqueo consultan directamente ventas.id_medio_pago.
+Migración completará ventas con id_medio_pago = NULL.
+venta_pagos se conserva sin uso activo.
+Documentación actualizada.
+Validado:
+
+Backend compilado correctamente.
+Frontend compilado exitosamente.
+Venta rechazada sin medio de pago.
+Venta rechazada con medio inexistente.
+Venta registrada con un medio único.
+PROMP 8.-------------------------------------------------------------------
+Se implementaron las mejoras de segunda etapa:
+
+Atajos de teclado en el POS: F2, F4, F9, Ctrl+Enter y Escape.
+Foco automático en escaneo y encadenado de lectores USB.
+Etiquetas visuales de atajos en los controles principales.
+Endpoint POST /api/productos/actualizar-precios-masivo.
+Vista previa y actualización masiva en /productoStock.
+Alcance por todos los productos, categoría o distribuidor.
+Actualización configurable de venta, costo o ambos.
+Redondeo exacto, decena, cincuenta y centena.
+Documentación API actualizada en estructura-rutas-api.txt.
+Validaciones realizadas:
+
+Frontend compilado correctamente.
+Backend Python compilado correctamente.
+Vista previa masiva probada con Flask: devuelve 12 productos sin modificar precios.
+PROMPT 9.-------------------------------------------------------------------
+Se simplificó la columna ACCIÓN en producTable.tsx:
+
+Único menú Menu compartido con anchorEl y selectedProduct.
+Productos activos: + sumar stock y botón ⋮ con acciones completas.
+Productos inactivos: Reactivar, ⋮ limitado al historial y datos atenuados.
+Dar de baja separado visualmente y con color error.
+Columna ACCIÓN alineada y limitada a un ancho compacto.
+Modales, endpoints y acciones existentes preservados.
+El build de Next.js compila correctamente.

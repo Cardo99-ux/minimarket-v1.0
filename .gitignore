@@ -20,7 +20,8 @@ out/
 *.local
 !.env.example
 
-# Archivos de MySQL locales y respaldos
+# Base SQLite local y respaldos
+*.sqlite3
 *.sql~
 *.bak
 *.dump

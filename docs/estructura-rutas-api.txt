@@ -1,0 +1,361 @@
+ESTRUCTURA DE RUTAS / API - MINIMARKET
+=====================================
+
+Base del backend
+----------------
+URL base local: http://localhost:5000
+API REST con Flask.
+
+
+VENTAS
+------
+
+GET /api/ventas/medios-pago
+Descripcion: Obtiene los medios de pago disponibles.
+Parametros: Ninguno.
+Respuesta: Lista de medios de pago con id y nombre.
+
+POST /api/ventas/
+Descripcion: Registra una venta.
+Body JSON:
+{
+  "total_venta": 1200,
+  "id_medio_pago": 1,
+  "items": [
+    {
+      "id_producto": 1,
+      "precio_unitario": 1200,
+      "cantidad": 1,
+      "subtotal": 1200,
+      "iva": 0
+    }
+  ]
+}
+Respuesta correcta: {"id_venta": ID}
+Errores: Caja cerrada o inexistente, stock insuficiente, producto inexistente,
+datos invalidos o items vacios.
+
+GET /api/ventas/carrito-actual
+Descripcion: Obtiene los detalles asociados a la venta mas reciente.
+Parametros: Ninguno.
+Respuesta: Lista de productos del carrito actual.
+
+GET /api/ventas/caja-del-dia
+Descripcion: Obtiene la caja abierta o la sesion de caja del dia.
+Parametros: Ninguno.
+Respuesta: Datos de caja, estado y total vendido.
+
+GET /api/ventas/ventas-del-dia
+Descripcion: Obtiene las ventas realizadas durante el dia.
+Parametros: Ninguno.
+Respuesta: Lista de ventas con medio de pago y cantidad de items.
+
+GET /api/ventas/totales/:id_venta
+Descripcion: Calcula los totales de una venta.
+Parametro de ruta: id_venta.
+Respuesta: Subtotal, IVA y total general.
+
+POST /api/ventas/calcular-cambio
+Descripcion: Calcula el cambio y el desglose de billetes.
+Body JSON:
+{
+  "total": 1200,
+  "pago": 1500
+}
+Respuesta: {"cambio": 300, "billetes": {"$200": 1, ...}}
+
+GET /api/ventas/historial-cajas-completo?periodo=diario
+Descripcion: Obtiene el historial de cajas por periodo.
+Parametro query: periodo. Valores admitidos: diario, semanal, anual.
+Valor predeterminado: diario.
+Respuesta: Lista de sesiones de caja con sus totales de ventas.
+
+DELETE /api/ventas/anular-venta/:id_venta
+Descripcion: Anula una venta y devuelve el stock vendido.
+Parametro de ruta: id_venta.
+Acciones:
+- Devuelve las cantidades al stock.
+- Registra movimientos ANULACION_VENTA.
+- Elimina el detalle de la venta.
+- Elimina la venta.
+Respuesta correcta: {"status": "venta anulada"}
+
+POST /api/ventas/cerrar-caja
+Descripcion: Cierra una caja abierta.
+Body JSON:
+{
+  "id_caja": 1,
+  "saldo_final": 2200
+}
+Respuesta correcta: {"status": "ok"}
+
+GET /api/ventas/detalle-venta/:id_venta
+Descripcion: Obtiene el detalle de una venta.
+Parametro de ruta: id_venta.
+Respuesta: Lineas de precio, cantidad, subtotal, IVA y producto.
+
+
+CAJA
+----
+
+POST /api/ventas/abrir-caja
+Descripcion: Abre una nueva sesion de caja.
+Body JSON:
+{
+  "saldo_inicial": 1000
+}
+Respuesta correcta: {"id_caja": ID}
+Reglas:
+- El saldo inicial no puede ser negativo.
+- No puede existir otra caja abierta simultaneamente.
+- Se registra fecha_apertura, saldo_inicial y estado ABERTA.
+
+POST /api/ventas/cerrar-caja
+Descripcion: Cierra la caja y registra el saldo final.
+Body JSON:
+{
+  "id_caja": 1,
+  "saldo_final": 2200
+}
+Reglas:
+- El saldo final no puede ser negativo.
+- Solo se puede cerrar una caja abierta.
+- Se registra fecha_cierre, saldo_final y estado CERRADA.
+
+GET /api/ventas/caja-del-dia
+Descripcion: Consulta la caja activa o la sesion correspondiente al dia.
+
+GET /api/ventas/ventas-del-dia
+Descripcion: Consulta las ventas pertenecientes al dia.
+
+GET /api/ventas/historial-cajas-completo?periodo=diario
+Descripcion: Consulta historiales diarios, semanales o anuales.
+
+
+PRODUCTOS
+---------
+
+GET /api/productos/
+Descripcion: Lista todos los productos con detalle de tipo y distribuidor.
+Parametros: Ninguno.
+Respuesta: Lista de productos.
+
+GET /api/productos/buscar?codigo_barra=:codigo
+Descripcion: Busca un producto por codigo de barras.
+Parametro query: codigo_barra.
+
+GET /api/productos/tipos
+Descripcion: Lista los tipos o categorias de productos.
+Parametros: Ninguno.
+
+POST /api/productos/tipos
+Descripcion: Crea una categoria.
+Body JSON:
+{
+  "detalle": "Nombre de categoria"
+}
+Reglas:
+- El detalle no puede estar vacio.
+- No se permiten categorias duplicadas sin distinguir mayusculas.
+
+GET /api/productos/distribuidores
+Descripcion: Lista distribuidores completos.
+
+POST /api/productos/distribuidores
+Descripcion: Crea un distribuidor.
+Body JSON:
+{
+  "nombre": "Distribuidora",
+  "cuit": "30-00000000-0",
+  "telefono": "3510000000",
+  "direccion": "Direccion",
+  "email": "correo@ejemplo.com"
+}
+Reglas:
+- El nombre es obligatorio.
+- No se permiten nombres duplicados sin distinguir mayusculas.
+
+PUT /api/productos/distribuidores/:id_distribuidor
+Descripcion: Modifica un distribuidor.
+Parametro de ruta: id_distribuidor.
+Body: nombre, cuit, telefono, direccion y email.
+
+DELETE /api/productos/distribuidores/:id_distribuidor
+Descripcion: Elimina un distribuidor.
+Parametro de ruta: id_distribuidor.
+La eliminacion es logica: el campo activo cambia a 0.
+
+POST /api/productos/
+Descripcion: Crea un producto.
+Body JSON:
+{
+  "nombre": "Nombre",
+  "codigo_barra": "7790000000000",
+  "unidad_medida": "Unidad",
+  "precio_venta": 1000,
+  "precio_costo": 700,
+  "stock": 10,
+  "id_tipo_producto": 1,
+  "id_distribuidora": 1
+}
+Reglas:
+- Todos los campos son requeridos.
+- Precio mayor o igual a cero.
+- precio_costo mayor o igual a cero y valor predeterminado 0.
+- Stock entero mayor o igual a cero.
+- Para unidad_medida "Kg", el stock admite decimales (ejemplo: 1.5 o 0.250).
+- Para unidad_medida "Unidad", el stock debe ser entero.
+- Codigo de barras unico.
+
+PUT /api/productos/:id_producto
+Descripcion: Modifica un producto.
+Parametro de ruta: id_producto.
+Body: nombre, codigo_barra, unidad_medida, precio_venta, precio_costo, stock,
+id_tipo_producto e id_distribuidora.
+
+DELETE /api/productos/:id_producto
+Descripcion: Elimina un producto.
+Parametro de ruta: id_producto.
+La eliminacion es logica: el campo activo cambia a 0.
+
+POST /api/productos/actualizar-precios-masivo
+Descripcion: Aplica una variacion porcentual a precios de venta, costo o ambos.
+Solo incluye productos activos (activo = 1).
+Body JSON:
+{
+  "porcentaje": 10.5,
+  "alcance": "todos",
+  "id_filtro": null,
+  "aplicar_a": "venta",
+  "redondeo": "ninguno",
+  "preview": true
+}
+Valores admitidos:
+- alcance: todos, categoria, distribuidor.
+- aplicar_a: venta, costo, ambos.
+- redondeo: ninguno, decena, cincuenta, centena.
+- id_filtro: requerido para alcance categoria o distribuidor.
+- preview: true para vista previa sin modificar datos; false para aplicar.
+Reglas:
+- porcentaje debe ser numerico, distinto de 0 y mayor que -100.
+- ningun precio resultante puede ser negativo.
+- ninguno redondea a 2 decimales.
+- decena, cincuenta y centena redondean al multiplo correspondiente mas cercano.
+- las modificaciones reales se ejecutan dentro de una unica transaccion.
+Respuesta preview:
+{
+  "cantidad_afectados": N,
+  "productos": [
+    {
+      "id": 1,
+      "nombre": "Producto",
+      "precio_venta_actual": 100,
+      "precio_venta_nuevo": 110,
+      "precio_costo_actual": 70,
+      "precio_costo_nuevo": 70
+    }
+  ]
+}
+Respuesta aplicacion: {"actualizados": N}
+
+POST /api/productos/entrada-stock
+Descripcion: Registra una entrada de mercaderia.
+Body JSON:
+{
+  "id_producto": 1,
+  "cantidad": 10
+}
+Reglas:
+- El producto debe existir.
+- La cantidad debe ser un entero mayor que cero.
+- Para unidad_medida "Kg", la cantidad admite decimales mayores que cero.
+- Se incrementa el stock.
+- Se registra el movimiento ENTRADA_COMPRA.
+
+GET /api/productos/movimientos/:id_producto
+Descripcion: Obtiene el historial de movimientos de un producto.
+Parametro de ruta: id_producto.
+
+GET /api/productos/resumen-diario
+Descripcion: Obtiene el resumen diario.
+Respuesta:
+- total_ventas.
+- cantidad_ventas.
+- productos_bajo_stock.
+
+GET /api/productos/historial-cajas
+Descripcion: Obtiene todas las cajas con su total vendido.
+
+GET /api/productos/mas-vendidos-hoy
+Descripcion: Lista los productos mas vendidos durante el dia.
+
+GET /api/productos/ordenados
+Descripcion: Lista productos filtrados y ordenados.
+Parametros query:
+- orden: stock_asc, stock_desc, nombre_asc, precio_asc, precio_desc o nuevo.
+- tipo: ID del tipo de producto.
+- busqueda: texto que coincide con nombre o codigo de barras.
+
+Regla de stock critico:
+- Un producto tiene alerta critica cuando stock <= 5.
+
+
+REGLAS GENERALES DE VENTAS
+--------------------------
+
+- La lista de items no puede estar vacia.
+- El total no puede ser negativo.
+- El medio de pago debe tener un ID positivo.
+- Las cantidades deben ser enteras y mayores que cero.
+- Los precios, subtotales e IVA no pueden ser negativos.
+- Debe existir una caja abierta para registrar ventas.
+- Se verifica el stock de todos los productos antes de comenzar la transaccion.
+- La venta descuenta stock y genera movimientos SALIDA_VENTA.
+- Una venta anulada devuelve stock y genera movimientos ANULACION_VENTA.
+- Los errores de base de datos revierten la transaccion completa.
+
+
+TIPOS DE MOVIMIENTO DE STOCK
+----------------------------
+
+ENTRADA_COMPRA  - Incrementa stock.
+SALIDA_VENTA    - Disminuye stock al registrar una venta.
+ANULACION_VENTA - Incrementa stock al anular una venta.
+
+
+ARCHIVOS PRINCIPALES DEL BACKEND
+--------------------------------
+
+backend/main.py
+- Inicializa Flask y CORS.
+- Registra los blueprints de productos y ventas.
+- Define las respuestas para errores HTTP 404 y 405.
+
+backend/routes/productos_routes.py
+- Expone todos los endpoints de productos, tipos y distribuidores.
+
+backend/routes/ventas_routes.py
+- Expone los endpoints de ventas, caja, totales y anulaciones.
+
+backend/dao/productos.py
+- Implementa operaciones CRUD de productos y distribuidores.
+- Implementa entradas de stock y reportes.
+
+backend/dao/ventas.py
+- Implementa ventas, caja, anulaciones y consultas de caja.
+
+backend/db/connection.py
+- Gestiona la conexion SQLite.
+- Crea el esquema y carga los datos iniciales si no existen.
+
+
+PAGINAS PRINCIPALES DEL FRONTEND
+--------------------------------
+
+/                  Punto de venta
+/caja              Apertura, cierre y estado actual de caja
+/productoStock     Catalogo, alta, modificacion y control de stock
+/historialCompra   Gestion de distribuidores
+/historialCaja     Historial de cajas por periodos
+
+Los componentes principales se encuentran en frontend/commons/components/.

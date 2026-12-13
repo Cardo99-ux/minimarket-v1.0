@@ -115,16 +115,23 @@ CREATE TABLE IF NOT EXISTS `movimientos_stock` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE `movimientos_stock`;
-TRUNCATE TABLE `detalle_ventas`;
-TRUNCATE TABLE `ventas`;
-TRUNCATE TABLE `caja`;
-TRUNCATE TABLE `productos`;
-TRUNCATE TABLE `medios_pago`;
-TRUNCATE TABLE `distribuidores`;
-TRUNCATE TABLE `tipos_productos`;
-SET FOREIGN_KEY_CHECKS = 1;
+DELETE FROM `movimientos_stock`;
+DELETE FROM `detalle_ventas`;
+DELETE FROM `ventas`;
+DELETE FROM `caja`;
+DELETE FROM `productos`;
+DELETE FROM `medios_pago`;
+DELETE FROM `distribuidores`;
+DELETE FROM `tipos_productos`;
+
+ALTER TABLE `movimientos_stock` AUTO_INCREMENT = 1;
+ALTER TABLE `detalle_ventas` AUTO_INCREMENT = 1;
+ALTER TABLE `ventas` AUTO_INCREMENT = 1;
+ALTER TABLE `caja` AUTO_INCREMENT = 1;
+ALTER TABLE `productos` AUTO_INCREMENT = 1;
+ALTER TABLE `medios_pago` AUTO_INCREMENT = 1;
+ALTER TABLE `distribuidores` AUTO_INCREMENT = 1;
+ALTER TABLE `tipos_productos` AUTO_INCREMENT = 1;
 
 INSERT INTO `tipos_productos` (`id`, `detalle`) VALUES
 (1, 'Bebidas'),

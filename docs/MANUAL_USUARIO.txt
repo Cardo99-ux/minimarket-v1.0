@@ -5,7 +5,7 @@ MANUAL DE USUARIO - MINIMARKET ARON
 INTRODUCCION Y RESUMEN DEL SISTEMA
 ==================================
 
-Minimarket Aron organiza las operaciones diarias del local: ventas, caja,
+Minimarket organiza las operaciones diarias del local: ventas, caja,
 productos, distribuidores y control de las sesiones cerradas.
 
 SECCIONES DEL MENU LATERAL

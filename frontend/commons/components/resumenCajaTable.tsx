@@ -27,6 +27,7 @@ import LockOpenIcon from "@mui/icons-material/LockOpen";
 import LockIcon from "@mui/icons-material/Lock";
 import DownloadIcon from "@mui/icons-material/Download";
 import { api } from "../../lib/api";
+import { useBeforeUnload } from "../hooks/useBeforeUnload";
 
 type CajaActual = {
   id: number;
@@ -84,6 +85,8 @@ export const Index = ({ modo = "caja" }: { modo?: "caja" | "historial" }) => {
   } | null>(null);
   const [loading, setLoading] = useState(false);
   const [snack, setSnack] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
+
+  useBeforeUnload(openDialog !== null);
 
   const cargarDatos = useCallback(async () => {
     setLoading(true);

@@ -22,10 +22,13 @@ out/
 
 # Base SQLite local y respaldos
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 *.sql~
 *.bak
 *.dump
 *.log
+logs/
 
 # Archivos de pruebas y cobertura
 .coverage

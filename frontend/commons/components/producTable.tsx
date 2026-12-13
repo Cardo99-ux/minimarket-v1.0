@@ -40,6 +40,7 @@ import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
 import HistoryIcon from "@mui/icons-material/History";
 import { useProductos } from "../hooks/useGetProductos";
 import { useEntradaStock } from "../hooks/useEntradaStock";
+import { useBeforeUnload } from "../hooks/useBeforeUnload";
 import { api } from "../../lib/api";
 
 type TipoProducto = { id: number; detalle: string };
@@ -164,6 +165,19 @@ export const Index = () => {
     message: "",
     severity: "success",
   });
+
+  const hasUnsavedChanges =
+    Boolean(productoDialog) ||
+    Boolean(stockDialog) ||
+    Boolean(ajusteDialog) ||
+    tipoDialog ||
+    masivoDialog ||
+    savingProduct ||
+    addingStock ||
+    savingTipo ||
+    masivoLoading;
+
+  useBeforeUnload(hasUnsavedChanges);
 
   React.useEffect(() => {
     setPage(0);
@@ -697,7 +711,7 @@ export const Index = () => {
           </Typography>
         </Box>
 
-        <Box sx={{ display: "flex", gap: 1, width: { xs: "100%", sm: "auto" } }}>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center", width: { xs: "100%", sm: "auto" } }}>
           <FormControlLabel
             control={
               <Switch
@@ -715,7 +729,7 @@ export const Index = () => {
             size="small"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            sx={{ width: { xs: "100%", sm: 320 } }}
+            sx={{ width: { xs: "100%", sm: 260, lg: 320 } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -753,7 +767,7 @@ export const Index = () => {
         </Box>
       </Box>
 
-      <TableContainer sx={{ borderRadius: 2, overflow: "hidden", border: 1, borderColor: "divider" }}>
+      <TableContainer sx={{ borderRadius: 2, overflowX: "auto", border: 1, borderColor: "divider" }}>
         <Table sx={{ minWidth: 650 }} aria-label="tabla de productos">
           <TableHead>
             <TableRow>

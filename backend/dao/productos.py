@@ -9,15 +9,32 @@ def redondear_decimal(valor, decimales):
 class Productos:
     def __init__(self, conexion=None):
         self.conexion = conexion
+        self._owns_connection = conexion is None
 
     def _get_connection(self):
         if self.conexion is None:
             self.conexion = get_connection()
+            self._owns_connection = True
         if self.conexion is None:
             raise ConnectionError("Error al conectar con la Base de Datos")
         return self.conexion
 
+    def _close_if_owned(self, conexion):
+        if conexion is not None and self._owns_connection:
+            try:
+                conexion.close()
+            finally:
+                if self.conexion is conexion:
+                    self.conexion = None
+
+    def _begin_write(self, conexion):
+        if hasattr(conexion, "begin_immediate"):
+            conexion.begin_immediate()
+        else:
+            conexion.autocommit = False
+
     def _ejecutar_consulta(self, query, params=None):
+        conexion = None
         try:
             conexion = self._get_connection()
             with conexion.cursor(dictionary=True) as cursor:
@@ -25,6 +42,8 @@ class Productos:
                 return cursor.fetchall()
         except Exception:
             return []
+        finally:
+            self._close_if_owned(conexion)
 
     @staticmethod
     def _precio_no_negativo(valor, campo="precio"):
@@ -90,8 +109,10 @@ class Productos:
         detalle = detalle.strip()
         if not detalle:
             return {"error": "El nombre de la categoria es requerido"}
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor(dictionary=True) as cursor:
                 cursor.execute(
                     "SELECT id FROM tipos_productos WHERE LOWER(detalle) = LOWER(%s) LIMIT 1;",
@@ -99,6 +120,7 @@ class Productos:
                 )
                 existente = cursor.fetchone()
                 if existente:
+                    conexion.rollback()
                     return {"error": "La categoria ya existe"}
                 cursor.execute(
                     "INSERT INTO tipos_productos (detalle) VALUES (%s);",
@@ -107,9 +129,11 @@ class Productos:
                 conexion.commit()
                 return {"id": cursor.lastrowid, "detalle": detalle}
         except Exception as e:
-            if 'conexion' in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(e)}
+        finally:
+            self._close_if_owned(conexion)
 
     def obtener_distribuidores(self):
         return self._ejecutar_consulta(
@@ -126,8 +150,10 @@ class Productos:
         nombre = nombre.strip()
         if not nombre:
             return {"error": "El nombre es requerido"}
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor(dictionary=True) as cursor:
                 cursor.execute(
                     "SELECT id, nombre FROM distribuidores "
@@ -136,6 +162,7 @@ class Productos:
                 )
                 inactivo = cursor.fetchone()
                 if inactivo:
+                    conexion.rollback()
                     return {
                         "error": "distribuidor_inactivo",
                         "id_distribuidor": inactivo["id"],
@@ -147,6 +174,7 @@ class Productos:
                     (nombre,),
                 )
                 if cursor.fetchone():
+                    conexion.rollback()
                     return {"error": "Ya existe un distribuidor con ese nombre"}
                 cursor.execute(
                     """INSERT INTO distribuidores (nombre, cuit, telefono, direccion, email)
@@ -156,16 +184,20 @@ class Productos:
                 conexion.commit()
                 return {"id": cursor.lastrowid}
         except Exception as e:
-            if 'conexion' in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(e)}
+        finally:
+            self._close_if_owned(conexion)
 
     def actualizar_distribuidor(self, id_distribuidor, nombre, cuit, telefono, direccion, email):
         nombre = nombre.strip()
         if not nombre:
             return {"error": "El nombre es requerido"}
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor(dictionary=True) as cursor:
                 cursor.execute(
                     "SELECT id FROM distribuidores "
@@ -173,6 +205,7 @@ class Productos:
                     (nombre, id_distribuidor),
                 )
                 if cursor.fetchone():
+                    conexion.rollback()
                     return {"error": "Ya existe un distribuidor con ese nombre"}
                 cursor.execute(
                     """UPDATE distribuidores
@@ -185,13 +218,17 @@ class Productos:
                     return {"error": "El distribuidor no existe"}
                 return {"actualizados": cursor.rowcount}
         except Exception as e:
-            if 'conexion' in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(e)}
+        finally:
+            self._close_if_owned(conexion)
 
     def eliminar_distribuidor(self, id_distribuidor):
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "UPDATE distribuidores SET activo = 0 WHERE id = %s AND activo = 1;",
@@ -202,9 +239,11 @@ class Productos:
                     return {"error": "El distribuidor no existe"}
                 return {"eliminado": True}
         except Exception as e:
-            if 'conexion' in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(e)}
+        finally:
+            self._close_if_owned(conexion)
 
     def busqueda_por_lector(self, codigo_barra):
         query = """
@@ -237,8 +276,10 @@ class Productos:
              id_tipo_producto, id_distribuidora, activo)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 1);
         """
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "SELECT id, nombre FROM productos "
@@ -247,6 +288,7 @@ class Productos:
                 )
                 inactivo = cursor.fetchone()
                 if inactivo:
+                    conexion.rollback()
                     id_inactivo = inactivo[0] if isinstance(inactivo, tuple) else inactivo["id"]
                     nombre_inactivo = inactivo[1] if isinstance(inactivo, tuple) else inactivo["nombre"]
                     return {
@@ -271,9 +313,11 @@ class Productos:
                 conexion.commit()
                 return cursor.lastrowid
         except Exception as e:
-            if 'conexion' in locals():
+            if conexion is not None:
                 conexion.rollback()
             return None
+        finally:
+            self._close_if_owned(conexion)
 
     def actualizar_producto(
         self,
@@ -299,8 +343,10 @@ class Productos:
                 precio_costo = %s, stock = %s, id_tipo_producto = %s, id_distribuidora = %s
             WHERE id = %s AND activo = 1;
         """
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     query,
@@ -319,16 +365,20 @@ class Productos:
                 conexion.commit()
                 return cursor.rowcount
         except Exception as e:
-            if 'conexion' in locals():
+            if conexion is not None:
                 conexion.rollback()
             return None
+        finally:
+            self._close_if_owned(conexion)
 
     def registrar_entrada_stock(self, id_producto, cantidad):
+        conexion = None
         try:
             id_producto = int(id_producto)
             if id_producto <= 0:
                 raise ValueError("El producto y la cantidad deben ser valores positivos")
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "SELECT unidad_medida FROM productos WHERE id = %s AND activo = 1;",
@@ -354,9 +404,11 @@ class Productos:
                 conexion.commit()
                 return {"status": "ok"}
         except Exception as e:
-            if 'conexion' in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(e)}
+        finally:
+            self._close_if_owned(conexion)
 
     def ajustar_stock_negativo(self, id_producto, cantidad, tipo_movimiento, motivo):
         conexion = None
@@ -372,6 +424,7 @@ class Productos:
                 raise ValueError("El motivo es requerido")
 
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "SELECT id, unidad_medida, stock FROM productos "
@@ -421,6 +474,8 @@ class Productos:
             if conexion is not None:
                 conexion.rollback()
             return {"error": str(exc)}
+        finally:
+            self._close_if_owned(conexion)
 
     @staticmethod
     def _redondear_precio_masivo(valor, redondeo):
@@ -477,6 +532,8 @@ class Productos:
         )
         conexion = self._get_connection()
         try:
+            if not preview:
+                self._begin_write(conexion)
             with conexion.cursor(dictionary=True) as cursor:
                 cursor.execute(query, tuple(params))
                 filas = cursor.fetchall()
@@ -548,6 +605,8 @@ class Productos:
         except Exception:
             conexion.rollback()
             raise
+        finally:
+            self._close_if_owned(conexion)
 
     def obtener_historial_movimientos(self, id_producto):
         query = """
@@ -562,6 +621,7 @@ class Productos:
         return self._ejecutar_consulta(query, (id_producto,))
 
     def obtener_resumen_diario(self):
+        conexion = None
         try:
             conexion = self._get_connection()
             with conexion.cursor(dictionary=True) as cursor:
@@ -587,6 +647,8 @@ class Productos:
         except Exception as e:
             print(f"Error al obtener resumen diario: {e}")
             return {"error": str(e)}
+        finally:
+            self._close_if_owned(conexion)
 
     def obtener_historial_cajas(self):
         query = """
@@ -656,8 +718,10 @@ class Productos:
         return self._ejecutar_consulta(query, params)
 
     def eliminar_producto(self, id_producto):
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "UPDATE productos SET activo = 0 WHERE id = %s AND activo = 1;",
@@ -668,14 +732,18 @@ class Productos:
                     return {"error": "El producto no existe"}
                 return {"status": "ok"}
         except Exception as e:
-            if 'conexion' in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(e)}
+        finally:
+            self._close_if_owned(conexion)
 
     def reactivar_producto(self, id_producto, data=None):
         data = data or {}
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "SELECT id, unidad_medida FROM productos WHERE id = %s;",
@@ -683,6 +751,7 @@ class Productos:
                 )
                 registro = cursor.fetchone()
                 if registro is None:
+                    conexion.rollback()
                     return {"error": "El producto no existe"}
 
                 unidad_medida = data.get("unidad_medida")
@@ -724,20 +793,25 @@ class Productos:
                     return {"error": "El producto no existe"}
                 return {"id_producto": id_producto, "activo": True}
         except Exception as exc:
-            if "conexion" in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(exc)}
+        finally:
+            self._close_if_owned(conexion)
 
     def reactivar_distribuidor(self, id_distribuidor, data=None):
         data = data or {}
+        conexion = None
         try:
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "SELECT id FROM distribuidores WHERE id = %s;",
                     (id_distribuidor,),
                 )
                 if cursor.fetchone() is None:
+                    conexion.rollback()
                     return {"error": "El distribuidor no existe"}
 
                 campos = []
@@ -761,6 +835,8 @@ class Productos:
                 conexion.commit()
                 return {"id_distribuidor": id_distribuidor, "activo": True}
         except Exception as exc:
-            if "conexion" in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(exc)}
+        finally:
+            self._close_if_owned(conexion)

@@ -28,6 +28,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import SearchIcon from "@mui/icons-material/Search";
 import { api } from "../../lib/api";
+import { useBeforeUnload } from "../hooks/useBeforeUnload";
 
 type Distribuidor = {
   id: number;
@@ -80,6 +81,8 @@ export const Index = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [snack, setSnack] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
   const rowsPerPage = 10;
+
+  useBeforeUnload(dialogOpen || saving);
 
   const cargarDistribuidores = async () => {
     setLoading(true);
@@ -217,13 +220,13 @@ export const Index = () => {
             <LocalShippingIcon sx={{ color: "primary.main" }} />
             <Typography variant="h6" sx={{ fontWeight: 700 }}>Lista distribuidores</Typography>
           </Box>
-          <Box sx={{ display: "flex", gap: 1, width: { xs: "100%", sm: "auto" } }}>
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center", width: { xs: "100%", sm: "auto" } }}>
             <TextField
               placeholder="Buscar..."
               size="small"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              sx={{ width: { xs: "100%", sm: 320 } }}
+              sx={{ width: { xs: "100%", sm: 260, lg: 320 } }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -238,7 +241,7 @@ export const Index = () => {
           </Box>
         </Box>
 
-        <TableContainer sx={{ borderRadius: 2, overflow: "hidden", border: 1, borderColor: "divider" }}>
+        <TableContainer sx={{ borderRadius: 2, overflowX: "auto", border: 1, borderColor: "divider" }}>
           <Table sx={{ minWidth: 650 }}>
             <TableHead>
               <TableRow>

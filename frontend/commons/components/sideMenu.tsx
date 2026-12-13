@@ -37,14 +37,30 @@ const navItems = [
 
 interface SideMenuProps {
   onCollapse?: (collapsed: boolean) => void;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
-export const Index: React.FC<SideMenuProps> = ({ onCollapse }) => {
+export const Index: React.FC<SideMenuProps> = ({
+  onCollapse,
+  mobileOpen: controlledMobileOpen,
+  onMobileClose,
+}) => {
   const theme = useTheme();
   const router = useRouter();
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [internalMobileOpen, setInternalMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  const isControlled = typeof controlledMobileOpen === "boolean";
+  const mobileOpen = isControlled ? controlledMobileOpen : internalMobileOpen;
+  const closeMobile = () => {
+    if (isControlled) {
+      onMobileClose?.();
+    } else {
+      setInternalMobileOpen(false);
+    }
+  };
 
   const handleCollapse = (newState: boolean) => {
     setCollapsed(newState);
@@ -89,7 +105,7 @@ export const Index: React.FC<SideMenuProps> = ({ onCollapse }) => {
                 href={item.href}
                 sx={styles.listItemButton(collapsed, isActive)}
                 onClick={() => {
-                  if (!isDesktop) setMobileOpen(false);
+                  if (!isDesktop) closeMobile();
                 }}
               >
                 <ListItemIcon sx={styles.listItemIcon(collapsed, isActive)}>
@@ -138,11 +154,11 @@ export const Index: React.FC<SideMenuProps> = ({ onCollapse }) => {
       sx={{ width: { md: width }, flexShrink: { md: 0 } }}
       aria-label="menu lateral"
     >
-      {!isDesktop && (
+      {!isDesktop && !isControlled && (
         <IconButton
           color="inherit"
           edge="start"
-          onClick={() => setMobileOpen(true)}
+          onClick={() => setInternalMobileOpen(true)}
           sx={styles.menuButton(theme)}
           aria-label="abrir menú"
           size="large"
@@ -154,7 +170,7 @@ export const Index: React.FC<SideMenuProps> = ({ onCollapse }) => {
       <Drawer
         variant={variant}
         open={open}
-        onClose={() => setMobileOpen(false)}
+        onClose={closeMobile}
         ModalProps={{ keepMounted: true }}
         sx={{
           display: { xs: "block", md: "block" },

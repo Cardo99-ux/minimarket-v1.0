@@ -1,6 +1,7 @@
 import os
 import re
 import sqlite3
+import threading
 from decimal import Decimal
 
 from dotenv import load_dotenv
@@ -9,6 +10,9 @@ from dotenv import load_dotenv
 BACKEND_DIR = os.path.dirname(os.path.dirname(__file__))
 PROJECT_DIR = os.path.dirname(BACKEND_DIR)
 load_dotenv(os.path.join(BACKEND_DIR, ".env"))
+
+_INIT_LOCK = threading.Lock()
+_INITIALIZED_PATHS = set()
 
 
 SCHEMA_SQL = """
@@ -339,12 +343,33 @@ class SQLiteCursor:
 
 class SQLiteConnection:
     def __init__(self, path):
-        self._connection = sqlite3.connect(path, check_same_thread=False)
+        self._path = os.path.abspath(path)
+        self._connection = sqlite3.connect(
+            self._path,
+            timeout=5.0,
+            check_same_thread=False,
+        )
         self._connection.row_factory = None
         self._connection.execute("PRAGMA foreign_keys = ON")
-        self._connection.executescript(SCHEMA_SQL)
-        migrar_esquema(self._connection)
-        self._connection.commit()
+        self._connection.execute("PRAGMA busy_timeout = 5000")
+        self._connection.execute("PRAGMA journal_mode = WAL")
+        self._connection.execute("PRAGMA synchronous = FULL")
+        self._ensure_initialized()
+
+    def _ensure_initialized(self):
+        if self._path in _INITIALIZED_PATHS:
+            return
+        with _INIT_LOCK:
+            if self._path in _INITIALIZED_PATHS:
+                return
+            self._connection.executescript(SCHEMA_SQL)
+            migrar_esquema(self._connection)
+            self._connection.commit()
+            _INITIALIZED_PATHS.add(self._path)
+
+    def begin_immediate(self):
+        if not self._connection.in_transaction:
+            self._connection.execute("BEGIN IMMEDIATE")
 
     @property
     def autocommit(self):
@@ -353,7 +378,10 @@ class SQLiteConnection:
     @autocommit.setter
     def autocommit(self, value):
         if value:
-            self._connection.commit()
+            if self._connection.in_transaction:
+                self._connection.commit()
+        else:
+            self.begin_immediate()
 
     def cursor(self, dictionary=False):
         return SQLiteCursor(self._connection.cursor(), dictionary=dictionary)
@@ -362,7 +390,8 @@ class SQLiteConnection:
         self._connection.commit()
 
     def rollback(self):
-        self._connection.rollback()
+        if self._connection.in_transaction:
+            self._connection.rollback()
 
     def close(self):
         self._connection.close()

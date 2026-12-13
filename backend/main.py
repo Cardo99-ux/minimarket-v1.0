@@ -12,13 +12,29 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 from routes.productos_routes import productos_bp
 from routes.ventas_routes import ventas_bp
-from db.connection import BACKEND_DIR, PROJECT_DIR
+from db.connection import BACKEND_DIR, PROJECT_DIR, get_connection
 
 app = Flask(__name__)
 
 @app.route("/")
 def home():
     return "Servidor Flask funcionando"
+
+
+@app.route("/api/health", methods=["GET"])
+def health():
+    conexion = get_connection()
+    if conexion is None:
+        return jsonify({"status": "error", "database": "unavailable"}), 503
+    try:
+        with conexion.cursor() as cursor:
+            cursor.execute("SELECT 1;")
+            cursor.fetchone()
+        return jsonify({"status": "ok", "database": "sqlite"}), 200
+    except Exception as exc:
+        return jsonify({"status": "error", "error": str(exc)}), 503
+    finally:
+        conexion.close()
 
 @app.route("/api/sistema/backup", methods=["GET"])
 def descargar_backup():

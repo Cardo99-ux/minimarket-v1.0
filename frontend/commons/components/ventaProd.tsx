@@ -6,6 +6,7 @@ import {
   Button,
   InputAdornment,
   Table,
+  TableContainer,
   TableHead,
   TableRow,
   TableCell,
@@ -28,6 +29,7 @@ import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
 import { useProductos } from "../hooks/useGetProductos";
 import { usePostVenta } from "../hooks/usePostVenta";
+import { useBeforeUnload } from "../hooks/useBeforeUnload";
 import { api } from "../../lib/api";
 
 type ListaProductos = {
@@ -104,6 +106,8 @@ export const Index = () => {
   React.useEffect(() => {
     barcodeInputRef.current?.focus();
   }, []);
+
+  useBeforeUnload(items.length > 0 || posting);
 
   const total = useMemo(() => items.reduce((s, it) => s + it.precio_unitario * it.cantidad, 0), [items]);
   const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -330,7 +334,7 @@ export const Index = () => {
             gridTemplateColumns: {
               xs: "1fr",
               sm: "minmax(0, 1fr) minmax(0, 1fr)",
-              xl: "minmax(220px, 1fr) minmax(240px, 1.15fr) 180px 220px",
+              xl: "minmax(220px, 1fr) minmax(240px, 1.15fr) minmax(200px, 220px) minmax(210px, 230px)",
             },
             gap: 2,
             alignItems: "start",
@@ -399,7 +403,7 @@ export const Index = () => {
             sx={{ minWidth: 0, width: "100%" }}
           />
 
-          <Card variant="outlined" sx={{ minWidth: { sm: 220 } }}>
+          <Card variant="outlined" sx={{ minWidth: 0 }}>
             <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
               <TextField
                 select
@@ -440,7 +444,8 @@ export const Index = () => {
 
       {/* Main Order Table Card */}
       <Paper elevation={0} sx={{ p: 0, overflow: "hidden" }}>
-        <Table size="medium">
+        <TableContainer sx={{ overflowX: "auto" }}>
+          <Table size="medium" sx={{ minWidth: 640 }}>
           <TableHead>
             <TableRow>
               <TableCell sx={{ pl: 3 }}>Producto</TableCell>
@@ -530,6 +535,7 @@ export const Index = () => {
             )}
           </TableBody>
         </Table>
+        </TableContainer>
 
         <Divider />
 

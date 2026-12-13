@@ -14,15 +14,32 @@ def cantidad_decimal(valor):
 class Ventas:
     def __init__(self, conexion=None):
         self.conexion = conexion
+        self._owns_connection = conexion is None
 
     def _get_connection(self):
         if self.conexion is None:
             self.conexion = get_connection()
+            self._owns_connection = True
         if self.conexion is None:
             raise ConnectionError("Error al conectar con la Base de Datos")
         return self.conexion
 
+    def _close_if_owned(self, conexion):
+        if conexion is not None and self._owns_connection:
+            try:
+                conexion.close()
+            finally:
+                if self.conexion is conexion:
+                    self.conexion = None
+
+    def _begin_write(self, conexion):
+        if hasattr(conexion, "begin_immediate"):
+            conexion.begin_immediate()
+        else:
+            conexion.autocommit = False
+
     def ejecutar_consulta(self, query, params=None, fetchone=False):
+        conexion = None
         try:
             conexion = self._get_connection()
             with conexion.cursor(dictionary=True) as cursor:
@@ -30,6 +47,8 @@ class Ventas:
                 return cursor.fetchone() if fetchone else cursor.fetchall()
         except Exception as exc:
             return {"error": str(exc)} if fetchone else []
+        finally:
+            self._close_if_owned(conexion)
 
     def _ejecutar_consulta(self, query, params=None, fetchone=False):
         return self.ejecutar_consulta(query, params, fetchone)
@@ -208,6 +227,7 @@ class Ventas:
         finally:
             if conexion is not None:
                 conexion.autocommit = True
+            self._close_if_owned(conexion)
 
     # =========================
     # OBTENER VENTA POR ID
@@ -290,6 +310,7 @@ class Ventas:
         finally:
             if conexion is not None:
                 conexion.autocommit = True
+            self._close_if_owned(conexion)
 
     # =========================
     # OBTENER CAJA DEL DÍA
@@ -321,8 +342,7 @@ class Ventas:
         except Exception as exc:
             return {"error": str(exc)}
         finally:
-            if conexion is not None:
-                conexion.close()
+            self._close_if_owned(conexion)
 
     def _calcular_arqueo(self, cursor, id_caja):
         cursor.execute(
@@ -416,12 +436,14 @@ class Ventas:
         }
 
     def abrir_caja(self, saldo_inicial):
+        conexion = None
         try:
             saldo_inicial = Decimal(str(saldo_inicial))
             if saldo_inicial < 0:
                 raise ValueError("El saldo inicial no puede ser negativo")
 
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "SELECT id FROM caja WHERE estado='ABIERTA' LIMIT 1;"
@@ -437,11 +459,14 @@ class Ventas:
                 conexion.commit()
                 return {"id_caja": cursor.lastrowid}
         except Exception as exc:
-            if "conexion" in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(exc)}
+        finally:
+            self._close_if_owned(conexion)
 
     def registrar_movimiento_caja(self, tipo, monto, motivo):
+        conexion = None
         try:
             tipo = str(tipo or "").strip().upper()
             motivo = str(motivo or "").strip()
@@ -454,6 +479,7 @@ class Ventas:
                 raise ValueError("El motivo es requerido")
 
             conexion = self._get_connection()
+            self._begin_write(conexion)
             with conexion.cursor() as cursor:
                 cursor.execute(
                     "SELECT id FROM caja WHERE estado = 'ABIERTA' "
@@ -474,9 +500,11 @@ class Ventas:
                 conexion.commit()
                 return {"id_movimiento": cursor.lastrowid, "id_caja": id_caja}
         except Exception as exc:
-            if "conexion" in locals():
+            if conexion is not None:
                 conexion.rollback()
             return {"error": str(exc)}
+        finally:
+            self._close_if_owned(conexion)
 
     def obtener_movimientos_caja(self, id_caja):
         try:
@@ -531,6 +559,7 @@ class Ventas:
             if id_caja <= 0 or saldo_final < 0:
                 raise ValueError("Los datos de cierre no son validos")
 
+            self._begin_write(conexion)
             with conexion.cursor(dictionary=True) as cursor:
                 cursor.execute(
                     "SELECT id, estado FROM caja WHERE id = %s;",
@@ -565,6 +594,8 @@ class Ventas:
             if conexion is not None:
                 conexion.rollback()
             return {"error": str(exc)}
+        finally:
+            self._close_if_owned(conexion)
 
     # =========================
     # HISTORIAL DE CAJAS COMPLETO

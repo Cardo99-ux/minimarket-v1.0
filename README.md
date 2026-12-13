@@ -16,6 +16,16 @@ Sistema de minimarket compuesto por una API desarrollada con Flask y una interfa
 - `database/minimarket.sqlite3`: base SQLite creada automaticamente
 - `docs/`: documentación e imágenes del proyecto
 - `backend/requirements.txt`: dependencias de Python
+- `instalar.bat`: instalador automático (entorno, build y acceso directo en el Escritorio)
+- `iniciar-minimarket.vbs` / `iniciar-minimarket.bat`: lanzador silencioso en Modo App
+
+## Instalación y uso rápido (Modo App)
+
+Para instalar todo en la computadora del usuario final, ejecute **una sola vez** `instalar.bat` (doble clic desde el Explorador, `.\instalar.bat` en PowerShell o `cmd //c instalar.bat` en Git Bash). El script instala dependencias, compila el frontend y crea el acceso directo **MiniMarket** en el Escritorio.
+
+Para usar el sistema a diario, haga doble clic en el ícono **MiniMarket** del Escritorio: los servicios arrancan en segundo plano sin consolas y la aplicación se abre en Modo App (Edge o Chrome). Al cerrar la ventana o apagar la PC, los datos quedan guardados en disco automáticamente.
+
+---
 
 ## 1. Base de datos SQLite
 
@@ -89,17 +99,17 @@ Mantenga abiertas ambas terminales: una con Flask en el puerto `5000` y otra con
 
 Backend:
 
-| Variable | Uso | Predeterminado |
-|---|---|---|
-| `PORT` | Puerto del servidor Flask | `5000` |
-| `FLASK_DEBUG` | Activa el modo debug con `1` | `0` |
-| `FRONTEND_ORIGIN` | Origen permitido por CORS | `http://localhost:3000` |
+| Variable          | Uso                          | Predeterminado          |
+| ----------------- | ---------------------------- | ----------------------- |
+| `PORT`            | Puerto del servidor Flask    | `5000`                  |
+| `FLASK_DEBUG`     | Activa el modo debug con `1` | `0`                     |
+| `FRONTEND_ORIGIN` | Origen permitido por CORS    | `http://localhost:3000` |
 
 Frontend:
 
-| Variable | Uso | Predeterminado |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | URL base de la API | cadena vacía |
+| Variable              | Uso                | Predeterminado |
+| --------------------- | ------------------ | -------------- |
+| `NEXT_PUBLIC_API_URL` | URL base de la API | cadena vacía   |
 
 ## Ejecución en producción local
 
